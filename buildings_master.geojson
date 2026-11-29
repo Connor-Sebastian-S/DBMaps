@@ -3694,7 +3694,7 @@
             "type": "Feature",
             "properties": {
                 "id": "58",
-                "name": null,
+                "name": "28 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -4086,7 +4086,7 @@
             "type": "Feature",
             "properties": {
                 "id": "64",
-                "name": null,
+                "name": "20-26 Atholl Street",
                 "btype": "apartments",
                 "h": 9,
                 "h_src": "tag",
@@ -4454,7 +4454,7 @@
             "type": "Feature",
             "properties": {
                 "id": "69",
-                "name": null,
+                "name": "1 Brae Street",
                 "btype": "yes",
                 "h": 9,
                 "h_src": "tag",
@@ -4666,7 +4666,7 @@
             "type": "Feature",
             "properties": {
                 "id": "73",
-                "name": null,
+                "name": "14-18 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -27885,54 +27885,6 @@
         {
             "type": "Feature",
             "properties": {
-                "id": "551",
-                "name": null,
-                "btype": "yes",
-                "h": 4,
-                "h_src": "tag",
-                "min_h": 0,
-                "from_year": 1843,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w949109628",
-                "manual": false,
-                "model": "models/551.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/551.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5853076,
-                            56.5658674
-                        ],
-                        [
-                            -3.5852084,
-                            56.565866
-                        ],
-                        [
-                            -3.5852097,
-                            56.5657921
-                        ],
-                        [
-                            -3.5853117,
-                            56.5657913
-                        ],
-                        [
-                            -3.5853076,
-                            56.5658674
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
                 "id": "553",
                 "name": "Gunpowder Store",
                 "btype": "yes",
@@ -31347,7 +31299,7 @@
             "type": "Feature",
             "properties": {
                 "id": "619",
-                "name": null,
+                "name": "21-23 Atholl Street",
                 "btype": "retail",
                 "h": 7,
                 "h_src": "tag",
@@ -31463,7 +31415,7 @@
             "type": "Feature",
             "properties": {
                 "id": "622",
-                "name": null,
+                "name": "St. Ninians Wynd Buildings",
                 "btype": "warehouse",
                 "h": 4.5,
                 "h_src": "tag",
@@ -33154,64 +33106,8 @@
         {
             "type": "Feature",
             "properties": {
-                "id": "661",
-                "name": null,
-                "btype": "yes",
-                "h": 6.5,
-                "h_src": "tag",
-                "min_h": 0,
-                "from_year": 1843,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w1046762054",
-                "manual": false,
-                "model": "models/661.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/661.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5853267,
-                            56.5660068
-                        ],
-                        [
-                            -3.5853048,
-                            56.5660077
-                        ],
-                        [
-                            -3.5852856,
-                            56.5659986
-                        ],
-                        [
-                            -3.585283,
-                            56.5659842
-                        ],
-                        [
-                            -3.5852944,
-                            56.5659748
-                        ],
-                        [
-                            -3.5853221,
-                            56.5659739
-                        ],
-                        [
-                            -3.5853267,
-                            56.5660068
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
                 "id": "662",
-                "name": null,
+                "name": "15-17 Atholl Street",
                 "btype": "yes",
                 "h": 7,
                 "h_src": "tag",
@@ -33347,7 +33243,7 @@
             "type": "Feature",
             "properties": {
                 "id": "664",
-                "name": null,
+                "name": "3-8 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -33395,7 +33291,7 @@
             "type": "Feature",
             "properties": {
                 "id": "665",
-                "name": null,
+                "name": "2 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -33867,7 +33763,7 @@
             "type": "Feature",
             "properties": {
                 "id": "688",
-                "name": null,
+                "name": "20-26 Atholl Street",
                 "btype": "apartments",
                 "h": 6,
                 "h_src": "default",
@@ -33919,7 +33815,7 @@
             "type": "Feature",
             "properties": {
                 "id": "689",
-                "name": null,
+                "name": "20-26 Atholl Street",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "default",
@@ -33967,7 +33863,7 @@
             "type": "Feature",
             "properties": {
                 "id": "690",
-                "name": null,
+                "name": "25-27 Atholl Street",
                 "btype": "yes",
                 "h": 7,
                 "h_src": "tag",
@@ -41787,7 +41683,7 @@
             "type": "Feature",
             "properties": {
                 "id": "850",
-                "name": null,
+                "name": "9 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -41855,7 +41751,7 @@
             "type": "Feature",
             "properties": {
                 "id": "851",
-                "name": null,
+                "name": "11-13 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -41903,7 +41799,7 @@
             "type": "Feature",
             "properties": {
                 "id": "852",
-                "name": null,
+                "name": "7 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -41975,7 +41871,7 @@
             "type": "Feature",
             "properties": {
                 "id": "853",
-                "name": null,
+                "name": "5 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -42023,7 +41919,7 @@
             "type": "Feature",
             "properties": {
                 "id": "854",
-                "name": null,
+                "name": "3 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
@@ -42071,7 +41967,7 @@
             "type": "Feature",
             "properties": {
                 "id": "855",
-                "name": null,
+                "name": "1 Atholl Street",
                 "btype": "apartments",
                 "h": 7,
                 "h_src": "tag",
