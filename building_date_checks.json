@@ -1,0 +1,452 @@
+{
+  "format": 1,
+  "buildings": {
+    "4": {
+      "identity": "[\"osm:w136618830,ohm:w202047546\",\"the royal school of dunkeld\",\"school\",\"Polygon\",[-3.58326,56.56173]]",
+      "from_year": 1930,
+      "to_year": null
+    },
+    "6": {
+      "identity": "[\"osm:w136618832,ohm:w200129416\",\"little dunkeld kirk\",\"church\",\"Polygon\",[-3.58216,56.56234]]",
+      "from_year": 1798,
+      "to_year": null
+    },
+    "7": {
+      "identity": "[\"ohm:w200131111\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59007,56.56592]]",
+      "from_year": 1690
+    },
+    "8": {
+      "identity": "[\"ohm:w200131112\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59034,56.56593]]",
+      "from_year": 1690
+    },
+    "9": {
+      "identity": "[\"ohm:w200131113\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59053,56.56596]]",
+      "from_year": 1690
+    },
+    "10": {
+      "identity": "[\"ohm:w200131114\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59072,56.56597]]",
+      "from_year": 1690
+    },
+    "11": {
+      "identity": "[\"ohm:w200131115\",\"old village house ruin\",\"house\",\"Polygon\",[-3.5909,56.56599]]",
+      "from_year": 1690
+    },
+    "12": {
+      "identity": "[\"ohm:w200131116\",\"old village house ruin\",\"house\",\"Polygon\",[-3.58929,56.56583]]",
+      "from_year": 1690
+    },
+    "13": {
+      "identity": "[\"ohm:w200131117\",\"old village house ruin\",\"house\",\"Polygon\",[-3.5892,56.56585]]",
+      "from_year": 1690
+    },
+    "14": {
+      "identity": "[\"ohm:w200131118\",\"old village house ruin\",\"house\",\"Polygon\",[-3.58905,56.56583]]",
+      "from_year": 1690
+    },
+    "15": {
+      "identity": "[\"ohm:w200131119\",\"old village house ruin\",\"house\",\"Polygon\",[-3.58884,56.56582]]",
+      "from_year": 1690
+    },
+    "16": {
+      "identity": "[\"ohm:w200131120\",\"old village house ruin\",\"house\",\"Polygon\",[-3.5912,56.56606]]",
+      "from_year": 1690
+    },
+    "17": {
+      "identity": "[\"ohm:w200131121\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59122,56.56596]]",
+      "from_year": 1690
+    },
+    "18": {
+      "identity": "[\"ohm:w200131122\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59127,56.56586]]",
+      "from_year": 1690
+    },
+    "19": {
+      "identity": "[\"ohm:w200131123\",\"old village house ruin\",\"house\",\"Polygon\",[-3.59131,56.56575]]",
+      "from_year": 1690
+    },
+    "20": {
+      "identity": "[\"osm:w136618833\",\"birnam library\",\"civic\",\"Polygon\",[-3.57761,56.55826]]",
+      "from_year": 1883,
+      "to_year": null
+    },
+    "22": {
+      "identity": "[\"osm:w136618835,ohm:w202061511\",\"st. mary's church\",\"church\",\"Polygon\",[-3.57593,56.55833]]",
+      "from_year": 1858,
+      "to_year": null
+    },
+    "23": {
+      "identity": "[\"osm:w150691070\",\"dunkeld & birnam railway station\",\"train_station\",\"Polygon\",[-3.57828,56.55699]]",
+      "from_year": 1856,
+      "to_year": null
+    },
+    "39": {
+      "identity": "[\"osm:w217396598,ohm:w202061512\",\"birnam hotel\",\"hotel\",\"Polygon\",[-3.57768,56.55945]]",
+      "from_year": 1913,
+      "to_year": null
+    },
+    "42": {
+      "identity": "[\"osm:w217397548\",\"taybank\",\"hotel\",\"Polygon\",[-3.58449,56.56517]]",
+      "to_year": null,
+      "from_year": 1815
+    },
+    "43": {
+      "identity": "[\"osm:w217397549,ohm:w200131184\",\"atholl arms hotel\",\"hotel\",\"Polygon\",[-3.58517,56.56521]]",
+      "from_year": 1833,
+      "to_year": null
+    },
+    "44": {
+      "identity": "[\"osm:w217397550,ohm:w200131169\",\"bridge street terrace\",\"terrace\",\"Polygon\",[-3.58563,56.56531]]",
+      "from_year": 1806,
+      "to_year": null
+    },
+    "45": {
+      "identity": "[\"osm:w218118001,ohm:w200152662\",\"bridge street terrace\",\"terrace\",\"Polygon\",[-3.58527,56.56545]]",
+      "from_year": 1833,
+      "to_year": null
+    },
+    "65": {
+      "identity": "[\"osm:w230268229,ohm:w200130098\",\"the duchess anne\",\"yes\",\"Polygon\",[-3.58736,56.56571]]",
+      "from_year": 1853,
+      "to_year": null
+    },
+    "74": {
+      "identity": "[\"osm:w230268239,ohm:w200130097\",\"perth arms hotel\",\"hotel\",\"Polygon\",[-3.58595,56.56574]]",
+      "from_year": 1755,
+      "to_year": null
+    },
+    "109": {
+      "identity": "[\"osm:w335592451\",\"birnam arts\",\"civic\",\"Polygon\",[-3.5775,56.55849]]",
+      "from_year": 2001,
+      "to_year": null
+    },
+    "129": {
+      "identity": "[\"\",\"dean's house\",\"house\",\"Polygon\",[-3.58868,56.56524]]",
+      "from_year": 1515,
+      "to_year": 1714
+    },
+    "131": {
+      "identity": "[\"\",\"rectory house\",\"house\",\"Polygon\",[-3.58868,56.56524]]",
+      "from_year": 1715,
+      "to_year": null
+    },
+    "159": {
+      "identity": "[\"osm:w599475482\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58538,56.5622]]",
+      "from_year": 1990,
+      "to_year": null
+    },
+    "164": {
+      "identity": "[\"osm:w599475487\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58542,56.56252]]",
+      "from_year": 1990,
+      "to_year": null
+    },
+    "166": {
+      "identity": "[\"osm:w599475490\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58585,56.56256]]",
+      "from_year": 1990,
+      "to_year": null
+    },
+    "178": {
+      "identity": "[\"osm:w599475502\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58579,56.56214]]",
+      "from_year": 1990,
+      "to_year": null
+    },
+    "183": {
+      "identity": "[\"osm:w599475507\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58621,56.56235]]",
+      "from_year": 1990,
+      "to_year": null
+    },
+    "190": {
+      "identity": "[\"osm:w681130183\",\"44, 46, 48 stell park\",\"yes\",\"Polygon\",[-3.57957,56.55868]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "191": {
+      "identity": "[\"osm:w681130184\",\"40, 42 stell park\",\"yes\",\"Polygon\",[-3.58016,56.55882]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "192": {
+      "identity": "[\"osm:w681130186\",\"38 stell park\",\"yes\",\"Polygon\",[-3.58055,56.55923]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "213": {
+      "identity": "[\"osm:w810326524,ohm:w200129437\",\"toll house\",\"house\",\"Polygon\",[-3.585,56.56293]]",
+      "from_year": 1834,
+      "to_year": null
+    },
+    "283": {
+      "identity": "[\"osm:w810427476\",\"house - stell park\",\"house\",\"Polygon\",[-3.58064,56.55988]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "284": {
+      "identity": "[\"osm:w810427477\",\"30 stell park\",\"house\",\"Polygon\",[-3.58083,56.56001]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "285": {
+      "identity": "[\"osm:w810427478\",\"26 stell park\",\"house\",\"Polygon\",[-3.5812,56.5601]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "286": {
+      "identity": "[\"osm:w810427479\",\"house - stell park\",\"house\",\"Polygon\",[-3.58106,56.56006]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "287": {
+      "identity": "[\"osm:w810427480\",\"22, 24 stell park\",\"house\",\"Polygon\",[-3.58155,56.56018]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "288": {
+      "identity": "[\"osm:w810427481\",\"9-12 stell park\",\"apartments\",\"Polygon\",[-3.58258,56.56063]]",
+      "from_year": 1984,
+      "to_year": null
+    },
+    "289": {
+      "identity": "[\"osm:w810427482,ohm:w202085443\",\"13-15 stell park\",\"apartments\",\"Polygon\",[-3.5821,56.56054]]",
+      "from_year": 1984,
+      "to_year": null
+    },
+    "290": {
+      "identity": "[\"osm:w810427483\",\"house - stell park\",\"apartments\",\"Polygon\",[-3.58276,56.56042]]",
+      "from_year": 1984,
+      "to_year": null
+    },
+    "291": {
+      "identity": "[\"osm:w810427484,ohm:w202085442\",\"18, 19 stell park\",\"apartments\",\"Polygon\",[-3.58244,56.56035]]",
+      "from_year": 1984,
+      "to_year": null
+    },
+    "292": {
+      "identity": "[\"osm:w810427485,ohm:w202085449\",\"house - stell park\",\"apartments\",\"Polygon\",[-3.58365,56.56012]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "293": {
+      "identity": "[\"osm:w810427486\",\"14 stell park\",\"house\",\"Polygon\",[-3.58394,56.56002]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "294": {
+      "identity": "[\"osm:w810427487\",\"12 stell park\",\"house\",\"Polygon\",[-3.58392,56.55994]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "295": {
+      "identity": "[\"osm:w810427488\",\"10 stell park\",\"apartments\",\"Polygon\",[-3.58357,56.55983]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "296": {
+      "identity": "[\"osm:w810427489\",\"8 stell park\",\"apartments\",\"Polygon\",[-3.58336,56.55974]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "297": {
+      "identity": "[\"osm:w810427490\",\"6 stell park\",\"apartments\",\"Polygon\",[-3.58312,56.55964]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "298": {
+      "identity": "[\"osm:w810427491\",\"4 stell park\",\"apartments\",\"Polygon\",[-3.58295,56.55958]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "299": {
+      "identity": "[\"osm:w810427492\",\"2 stell park\",\"apartments\",\"Polygon\",[-3.58271,56.55953]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "300": {
+      "identity": "[\"osm:w810427493\",\"5 stell park\",\"apartments\",\"Polygon\",[-3.58252,56.55943]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "301": {
+      "identity": "[\"osm:w810427494\",\"7 stell park\",\"apartments\",\"Polygon\",[-3.58236,56.55932]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "302": {
+      "identity": "[\"osm:w810427495\",\"9 stell park\",\"apartments\",\"Polygon\",[-3.58217,56.55926]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "303": {
+      "identity": "[\"osm:w810427497\",\"15 stell park\",\"apartments\",\"Polygon\",[-3.58161,56.55901]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "304": {
+      "identity": "[\"osm:w810427498\",\"17 stell park\",\"apartments\",\"Polygon\",[-3.58134,56.55901]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "305": {
+      "identity": "[\"osm:w810427499\",\"35 stell park\",\"apartments\",\"Polygon\",[-3.58093,56.55888]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "306": {
+      "identity": "[\"osm:w810427500\",\"37 stell park\",\"apartments\",\"Polygon\",[-3.58069,56.55878]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "307": {
+      "identity": "[\"osm:w810427501\",\"39-45 stell park\",\"apartments\",\"Polygon\",[-3.5804,56.55862]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "308": {
+      "identity": "[\"osm:w810427502\",\"47-53 stell park\",\"apartments\",\"Polygon\",[-3.58001,56.55841]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "309": {
+      "identity": "[\"osm:w810427503\",\"55 stell park\",\"apartments\",\"Polygon\",[-3.57968,56.55824]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "310": {
+      "identity": "[\"osm:w810427504\",\"50 stell park\",\"apartments\",\"Polygon\",[-3.57943,56.55838]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "316": {
+      "identity": "[\"osm:w810427510\",\"36 stell park\",\"house\",\"Polygon\",[-3.58056,56.55946]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "317": {
+      "identity": "[\"osm:w810427511\",\"33 stell park\",\"apartments\",\"Polygon\",[-3.58122,56.55928]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "318": {
+      "identity": "[\"osm:w810427512\",\"8 stell park\",\"apartments\",\"Polygon\",[-3.58159,56.55934]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "319": {
+      "identity": "[\"osm:w810427513\",\"6 stell park\",\"apartments\",\"Polygon\",[-3.58184,56.55946]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "320": {
+      "identity": "[\"osm:w810427514\",\"4 stell park\",\"apartments\",\"Polygon\",[-3.58204,56.55961]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "321": {
+      "identity": "[\"osm:w810427515\",\"2 stell park\",\"apartments\",\"Polygon\",[-3.58196,56.55969]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "322": {
+      "identity": "[\"osm:w810427516\",\"house - stell park\",\"apartments\",\"Polygon\",[-3.58185,56.55988]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "323": {
+      "identity": "[\"osm:w810427517\",\"house - stell park\",\"apartments\",\"Polygon\",[-3.58148,56.55978]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "324": {
+      "identity": "[\"osm:w810427518\",\"27, 29 stell park\",\"apartments\",\"Polygon\",[-3.58121,56.55964]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "325": {
+      "identity": "[\"osm:w810427519\",\"31 stell park\",\"apartments\",\"Polygon\",[-3.58114,56.55944]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "326": {
+      "identity": "[\"osm:w810427520,ohm:w202085445\",\"1 stell park\",\"house\",\"Polygon\",[-3.5823,56.55997]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "327": {
+      "identity": "[\"osm:w810427521,ohm:w202085446\",\"3 stell park\",\"house\",\"Polygon\",[-3.58243,56.5598]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "328": {
+      "identity": "[\"osm:w810427522,ohm:w202085447\",\"1 stell park\",\"house\",\"Polygon\",[-3.58281,56.55986]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "330": {
+      "identity": "[\"osm:w810427524,ohm:w202085448\",\"3 stell park\",\"apartments\",\"Polygon\",[-3.58306,56.55996]]",
+      "from_year": 2010,
+      "to_year": null
+    },
+    "394": {
+      "identity": "[\"osm:w813408654\",\"chalet\",\"chalet\",\"Polygon\",[-3.57168,56.55639]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "395": {
+      "identity": "[\"osm:w813408655\",\"chalet\",\"chalet\",\"Polygon\",[-3.57154,56.55631]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "396": {
+      "identity": "[\"osm:w813408656\",\"chalet\",\"chalet\",\"Polygon\",[-3.57137,56.5563]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "397": {
+      "identity": "[\"osm:w813408657\",\"chalet\",\"chalet\",\"Polygon\",[-3.57105,56.55629]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "398": {
+      "identity": "[\"osm:w813408658\",\"chalet\",\"chalet\",\"Polygon\",[-3.57091,56.55628]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "399": {
+      "identity": "[\"osm:w813408659\",\"chalet\",\"chalet\",\"Polygon\",[-3.57045,56.55622]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "400": {
+      "identity": "[\"osm:w813408660\",\"chalet\",\"chalet\",\"Polygon\",[-3.57032,56.55622]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "401": {
+      "identity": "[\"osm:w813408661\",\"erigmore swimming pool\",\"leisure\",\"Polygon\",[-3.57037,56.55646]]",
+      "to_year": null,
+      "from_year": 1985
+    },
+    "402": {
+      "identity": "[\"osm:w813408662\",\"chalet\",\"chalet\",\"Polygon\",[-3.57123,56.55656]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "403": {
+      "identity": "[\"osm:w813408663\",\"chalet\",\"chalet\",\"Polygon\",[-3.5711,56.55655]]",
+      "from_year": 1985,
+      "to_year": null
+    },
+    "766": {
+      "identity": "[\"osm:w1124640660\",\"beatrix potter garden\",\"roof\",\"Polygon\",[-3.57787,56.55869]]",
+      "from_year": 1992,
+      "to_year": null
+    },
+    "1027": {
+      "identity": "[\"\",\"st. jerome's chapel\",\"chapel\",\"Polygon\",[-3.57681,56.56425]]",
+      "from_year": null,
+      "to_year": 1499
+    },
+    "39_pre1913": {
+      "identity": "[\"osm:w217396598,ohm:w202061512\",\"birnam hotel\",\"hotel\",\"Polygon\",[-3.57768,56.55945]]",
+      "from_year": 1850,
+      "to_year": 1913
+    }
+  }
+}
