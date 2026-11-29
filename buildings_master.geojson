@@ -1678,7 +1678,7 @@
             "type": "Feature",
             "properties": {
                 "id": "26",
-                "name": null,
+                "name": "Tigh-na-Beithe",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "default",
@@ -1961,102 +1961,6 @@
         {
             "type": "Feature",
             "properties": {
-                "id": "31",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": 1843,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w203519247",
-                "manual": false,
-                "model": "models/31.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/31.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5764034,
-                            56.5552932
-                        ],
-                        [
-                            -3.576212,
-                            56.5552369
-                        ],
-                        [
-                            -3.5762612,
-                            56.5551862
-                        ],
-                        [
-                            -3.5764525,
-                            56.5552425
-                        ],
-                        [
-                            -3.5764034,
-                            56.5552932
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
-                "id": "32",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w203519248",
-                "manual": false,
-                "model": "models/32.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/32.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5786448,
-                            56.5565471
-                        ],
-                        [
-                            -3.5784698,
-                            56.5565033
-                        ],
-                        [
-                            -3.5785179,
-                            56.5564448
-                        ],
-                        [
-                            -3.5786929,
-                            56.5564885
-                        ],
-                        [
-                            -3.5786448,
-                            56.5565471
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
                 "id": "33",
                 "name": "Heath Park",
                 "btype": "yes",
@@ -2097,54 +2001,6 @@
                         [
                             -3.5783392,
                             56.5562007
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
-                "id": "34",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w203519250",
-                "manual": false,
-                "model": "models/34.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/34.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5782038,
-                            56.5555069
-                        ],
-                        [
-                            -3.5780405,
-                            56.5554542
-                        ],
-                        [
-                            -3.5781072,
-                            56.5553915
-                        ],
-                        [
-                            -3.5782705,
-                            56.5554442
-                        ],
-                        [
-                            -3.5782038,
-                            56.5555069
                         ]
                     ]
                 ]
@@ -3170,7 +3026,7 @@
             "type": "Feature",
             "properties": {
                 "id": "48",
-                "name": "18 Cathedral Street",
+                "name": "18, 20 Cathedral Street",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "tag",
@@ -6270,7 +6126,7 @@
             "type": "Feature",
             "properties": {
                 "id": "98",
-                "name": null,
+                "name": "Stables Cottage",
                 "btype": "detached",
                 "h": 6,
                 "h_src": "default",
@@ -8354,7 +8210,7 @@
             "type": "Feature",
             "properties": {
                 "id": "141",
-                "name": null,
+                "name": "2, 4 Cathedral Street",
                 "btype": "yes",
                 "h": 5,
                 "h_src": "tag",
@@ -8498,7 +8354,7 @@
             "type": "Feature",
             "properties": {
                 "id": "144",
-                "name": null,
+                "name": "The Drill Hall",
                 "btype": "yes",
                 "h": 7,
                 "h_src": "tag",
@@ -31362,110 +31218,6 @@
         {
             "type": "Feature",
             "properties": {
-                "id": "614",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w1015906599",
-                "manual": false,
-                "model": "models/614.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/614.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5678607,
-                            56.5640695
-                        ],
-                        [
-                            -3.5680055,
-                            56.5639335
-                        ],
-                        [
-                            -3.5676461,
-                            56.5638183
-                        ],
-                        [
-                            -3.5675897,
-                            56.5638685
-                        ],
-                        [
-                            -3.5678553,
-                            56.5639587
-                        ],
-                        [
-                            -3.5677748,
-                            56.5640414
-                        ],
-                        [
-                            -3.5678607,
-                            56.5640695
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
-                "id": "615",
-                "name": null,
-                "btype": "farm_auxiliary",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w1015906600",
-                "manual": false,
-                "model": "models/615.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/615.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5675656,
-                            56.5647198
-                        ],
-                        [
-                            -3.5676085,
-                            56.5646695
-                        ],
-                        [
-                            -3.567351,
-                            56.5645912
-                        ],
-                        [
-                            -3.5673028,
-                            56.5646414
-                        ],
-                        [
-                            -3.5675656,
-                            56.5647198
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
                 "id": "616",
                 "name": "Haughend",
                 "btype": "yes",
@@ -31546,56 +31298,8 @@
         {
             "type": "Feature",
             "properties": {
-                "id": "617",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w1015906602",
-                "manual": false,
-                "model": "models/617.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/617.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5676729,
-                            56.5642764
-                        ],
-                        [
-                            -3.567748,
-                            56.5642114
-                        ],
-                        [
-                            -3.5676729,
-                            56.5641818
-                        ],
-                        [
-                            -3.5675978,
-                            56.5642528
-                        ],
-                        [
-                            -3.5676729,
-                            56.5642764
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
                 "id": "618",
-                "name": null,
+                "name": "Clunie Cottage",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "default",
@@ -32991,7 +32695,7 @@
             "type": "Feature",
             "properties": {
                 "id": "652",
-                "name": null,
+                "name": "6 Cathedral Street",
                 "btype": "yes",
                 "h": 7,
                 "h_src": "tag",
@@ -34391,7 +34095,7 @@
             "type": "Feature",
             "properties": {
                 "id": "692",
-                "name": null,
+                "name": "The Factors House",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "default",
@@ -37095,7 +36799,7 @@
             "type": "Feature",
             "properties": {
                 "id": "746",
-                "name": null,
+                "name": "Inver Mill Holiday Park",
                 "btype": "yes",
                 "h": 3.5,
                 "h_src": "levels",
@@ -41939,7 +41643,7 @@
             "type": "Feature",
             "properties": {
                 "id": "847",
-                "name": "2 Station Road",
+                "name": "Glen Lea",
                 "btype": "detached",
                 "h": 6,
                 "h_src": "default",
@@ -42779,7 +42483,7 @@
             "type": "Feature",
             "properties": {
                 "id": "867",
-                "name": null,
+                "name": "1 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -42831,7 +42535,7 @@
             "type": "Feature",
             "properties": {
                 "id": "868",
-                "name": null,
+                "name": "3 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -42887,7 +42591,7 @@
             "type": "Feature",
             "properties": {
                 "id": "869",
-                "name": null,
+                "name": "5, 7 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -42963,7 +42667,7 @@
             "type": "Feature",
             "properties": {
                 "id": "870",
-                "name": null,
+                "name": "9, 11 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -43035,7 +42739,7 @@
             "type": "Feature",
             "properties": {
                 "id": "871",
-                "name": null,
+                "name": "13,15 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -43103,7 +42807,7 @@
             "type": "Feature",
             "properties": {
                 "id": "872",
-                "name": null,
+                "name": "17 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -43239,7 +42943,7 @@
             "type": "Feature",
             "properties": {
                 "id": "874",
-                "name": null,
+                "name": "21, 23 Cathedral Street",
                 "btype": "residential",
                 "h": 6,
                 "h_src": "default",
@@ -46767,7 +46471,7 @@
             "type": "Feature",
             "properties": {
                 "id": "955",
-                "name": "Air Raid Shelter?",
+                "name": "Air Raid Shelter",
                 "btype": "ruins",
                 "h": 6,
                 "h_src": "default",
@@ -46806,54 +46510,6 @@
                         [
                             -3.5737618,
                             56.5629751
-                        ]
-                    ]
-                ]
-            }
-        },
-        {
-            "type": "Feature",
-            "properties": {
-                "id": "957",
-                "name": null,
-                "btype": "yes",
-                "h": 6,
-                "h_src": "default",
-                "min_h": 0,
-                "from_year": null,
-                "to_year": null,
-                "date_src": null,
-                "src": "osm:w1364350555",
-                "manual": false,
-                "model": "models/957.glb",
-                "model_rot": null,
-                "model_scale": null,
-                "model_dz": null,
-                "notes": "notes/957.txt"
-            },
-            "geometry": {
-                "type": "Polygon",
-                "coordinates": [
-                    [
-                        [
-                            -3.5840543,
-                            56.5652921
-                        ],
-                        [
-                            -3.5840212,
-                            56.5652662
-                        ],
-                        [
-                            -3.5839465,
-                            56.5652952
-                        ],
-                        [
-                            -3.5839795,
-                            56.5653211
-                        ],
-                        [
-                            -3.5840543,
-                            56.5652921
                         ]
                     ]
                 ]
@@ -47207,7 +46863,7 @@
             "type": "Feature",
             "properties": {
                 "id": "976",
-                "name": null,
+                "name": "1, 3 The Cross",
                 "btype": "yes",
                 "h": 6,
                 "h_src": "default",
@@ -47255,7 +46911,7 @@
             "type": "Feature",
             "properties": {
                 "id": "977",
-                "name": null,
+                "name": "11 The Cross",
                 "btype": "house",
                 "h": 6,
                 "h_src": "default",
@@ -50545,7 +50201,7 @@
             "type": "Feature",
             "properties": {
                 "id": "1001",
-                "name": null,
+                "name": "2, 4 The Cross",
                 "btype": "house",
                 "h": 6,
                 "h_src": "default",
@@ -51685,7 +51341,7 @@
             "type": "Feature",
             "properties": {
                 "id": "1022",
-                "name": null,
+                "name": "Lodge",
                 "btype": null,
                 "h": null,
                 "h_src": null,
