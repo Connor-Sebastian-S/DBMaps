@@ -1,9 +1,9 @@
 GEOJSON STATISTICS REPORT
 ========================================
 
-Total features in input:    932
-Features inside map area:   833
-Features outside area:      99
+Total features in input:    913
+Features inside map area:   818
+Features outside area:      95
 
 MAP AREA (WGS84 BOUNDS)
 West:  -3.59687610
@@ -12,15 +12,15 @@ East:  -3.56434690
 North: 56.57167653
 
 Missing model paths:        0
-Model files found:           502
-Model files not found:       331
+Model files found:           508
+Model files not found:       310
 
-Missing notes:              0
-Valid notes:                833
+Missing notes:              1
+Valid notes:                817
 
-Missing from_year:          69
+Missing from_year:          63
 
-Valid names:                595
+Valid names:                633
 
 ========================================
 FEATURES WITH MISSING MODELS
@@ -31,18 +31,14 @@ MODEL PATHS THAT DO NOT EXIST
 - Dunkeld Community Fire Station -> models/2.glb
 - Old Police House -> models/3.glb
 - St Columba's -> models/21.glb
-- St. Mary's Church -> models/22.glb
 - Larachmhor -> models/24.glb
 - Craigmore -> models/25.glb
-- (unnamed, ID: 26) -> models/26.glb
+- Tigh-na-Beithe -> models/26.glb
 - Birnam Bank Cottage -> models/27.glb
 - Elsey Cottage -> models/28.glb
 - Birnam Bank -> models/29.glb
 - Coach House -> models/30.glb
-- (unnamed, ID: 31) -> models/31.glb
-- (unnamed, ID: 32) -> models/32.glb
 - Heath Park -> models/33.glb
-- (unnamed, ID: 34) -> models/34.glb
 - Oakbank -> models/35.glb
 - Birnam Inn -> models/38.glb
 - 6,7 Water Wynd -> models/49.glb
@@ -73,7 +69,7 @@ MODEL PATHS THAT DO NOT EXIST
 - Craigrankie -> models/95.glb
 - Tayhill -> models/96.glb
 - Hillhead House -> models/97.glb
-- (unnamed, ID: 98) -> models/98.glb
+- Stables Cottage -> models/98.glb
 - (unnamed, ID: 108) -> models/108.glb
 - (unnamed, ID: 111) -> models/111.glb
 - (unnamed, ID: 112) -> models/112.glb
@@ -95,8 +91,6 @@ MODEL PATHS THAT DO NOT EXIST
 - 4 - Atholl Park -> models/145.glb
 - Highfield -> models/149.glb
 - 1 Atholl Gardens -> models/150.glb
-- (unnamed, ID: 155) -> models/155.glb
-- Highland Offroad -> models/156.glb
 - Birkenbrae -> models/161.glb
 - Verinag -> models/163.glb
 - The Shieling -> models/170.glb
@@ -235,7 +229,6 @@ MODEL PATHS THAT DO NOT EXIST
 - (unnamed, ID: 543) -> models/543.glb
 - (unnamed, ID: 547) -> models/547.glb
 - Greystones -> models/548.glb
-- (unnamed, ID: 551) -> models/551.glb
 - Gunpowder Store -> models/553.glb
 - Torwood House -> models/555.glb
 - District Nurse -> models/560.glb
@@ -272,12 +265,9 @@ MODEL PATHS THAT DO NOT EXIST
 - (unnamed, ID: 609) -> models/609.glb
 - (unnamed, ID: 610) -> models/610.glb
 - (unnamed, ID: 613) -> models/613.glb
-- (unnamed, ID: 614) -> models/614.glb
-- (unnamed, ID: 615) -> models/615.glb
 - Haughend -> models/616.glb
-- (unnamed, ID: 617) -> models/617.glb
-- (unnamed, ID: 618) -> models/618.glb
-- (unnamed, ID: 622) -> models/622.glb
+- Clunie Cottage -> models/618.glb
+- St. Ninians Wynd Buildings -> models/622.glb
 - Royal Dunkeld Hotel Annex -> models/623.glb
 - (unnamed, ID: 624) -> models/624.glb
 - Gallowhill Lodge -> models/625.glb
@@ -299,16 +289,14 @@ MODEL PATHS THAT DO NOT EXIST
 - NULL5 Water Wynd -> models/658.glb
 - (unnamed, ID: 659) -> models/659.glb
 - (unnamed, ID: 660) -> models/660.glb
-- (unnamed, ID: 661) -> models/661.glb
 - (unnamed, ID: 670) -> models/670.glb
 - (unnamed, ID: 671) -> models/671.glb
 - (unnamed, ID: 672) -> models/672.glb
 - (unnamed, ID: 673) -> models/673.glb
-- (unnamed, ID: 692) -> models/692.glb
-- Erigmore -> models/693.glb
+- The Factors House -> models/692.glb
 - (unnamed, ID: 696) -> models/696.glb
 - MUGA -> models/697.glb
-- (unnamed, ID: 766) -> models/766.glb
+- Beatrix Potter Garden -> models/766.glb
 - The Neuk -> models/770.glb
 - (unnamed, ID: 784) -> models/784.glb
 - Averil Cottage -> models/785.glb
@@ -321,7 +309,7 @@ MODEL PATHS THAT DO NOT EXIST
 - Parkview -> models/837.glb
 - Birnam CD & DVD Duplication -> models/838.glb
 - (unnamed, ID: 839) -> models/839.glb
-- 2 Station Road -> models/847.glb
+- Glen Lea -> models/847.glb
 - Balgownie -> models/848.glb
 - Westwood -> models/849.glb
 - (unnamed, ID: 859) -> models/859.glb
@@ -337,37 +325,27 @@ MODEL PATHS THAT DO NOT EXIST
 - Walnut Tree Cottage -> models/950.glb
 - (unnamed, ID: 951) -> models/951.glb
 - (unnamed, ID: 954) -> models/954.glb
-- Air Raid Shelter? -> models/955.glb
-- (unnamed, ID: 957) -> models/957.glb
+- Air Raid Shelter -> models/955.glb
 - Kincraig -> models/958.glb
 - (unnamed, ID: 960) -> models/960.glb
 - (unnamed, ID: 961) -> models/961.glb
 - (unnamed, ID: 964) -> models/964.glb
-- (unnamed, ID: 968) -> models/968.glb
-- (unnamed, ID: 969) -> models/969.glb
-- (unnamed, ID: 970) -> models/970.glb
-- (unnamed, ID: 971) -> models/971.glb
-- (unnamed, ID: 972) -> models/972.glb
-- (unnamed, ID: 973) -> models/973.glb
 - Dunkeld & Birnam, Signal Box -> models/974.glb
 - St Adamnan's Cottage -> models/980.glb
 - St Ninian's Chapel -> models/998.glb
 - Palace (Unfinished) -> models/1002.glb
 - (unnamed, ID: 1020) -> models/1020.glb
 - (unnamed, ID: 1021) -> models/1021.glb
-- (unnamed, ID: 1022) -> models/1022.glb
+- Lodge -> models/1022.glb
 - Birnam House -> models/1023.glb
-- St. Mary's Tower -> models/1024.glb
-- Niel Gow Statue -> models/1026.glb
 
 FEATURES WITH MISSING NOTES
 ========================================
+- Gate
 
 FEATURES WITH MISSING FROM_YEAR
 ========================================
 - Larachmhor
-- (unnamed, ID: 32)
-- (unnamed, ID: 34)
 - (unnamed, ID: 60)
 - (unnamed, ID: 68)
 - (unnamed, ID: 112)
@@ -379,14 +357,12 @@ FEATURES WITH MISSING FROM_YEAR
 - The White Cottage
 - Lonsdale
 - (unnamed, ID: 151)
-- (unnamed, ID: 155)
 - 8 Station Road
 - 10 Station Road
 - Ivy Cottage
 - Armoury House
 - (unnamed, ID: 384)
 - The Old Coach House
-- Erigmore Swimming Pool
 - (unnamed, ID: 447)
 - Dowiestone
 - (unnamed, ID: 461)
@@ -408,10 +384,7 @@ FEATURES WITH MISSING FROM_YEAR
 - (unnamed, ID: 608)
 - (unnamed, ID: 609)
 - (unnamed, ID: 613)
-- (unnamed, ID: 614)
-- (unnamed, ID: 615)
 - Haughend
-- (unnamed, ID: 617)
 - (unnamed, ID: 624)
 - Gallowhill Lodge
 - Old Abattoir
@@ -422,7 +395,7 @@ FEATURES WITH MISSING FROM_YEAR
 - (unnamed, ID: 671)
 - (unnamed, ID: 672)
 - (unnamed, ID: 673)
-- (unnamed, ID: 692)
+- The Factors House
 - (unnamed, ID: 696)
 - (unnamed, ID: 778)
 - (unnamed, ID: 779)
@@ -433,7 +406,8 @@ FEATURES WITH MISSING FROM_YEAR
 - Balgownie
 - Westwood
 - (unnamed, ID: 944)
-- (unnamed, ID: 957)
+- St. Jerome's Chapel
+- Gate
 
 VALID FEATURE NAMES
 ========================================
@@ -461,6 +435,7 @@ VALID FEATURE NAMES
 - Dunkeld & Birnam railway station (ID: 23)
 - Larachmhor (ID: 24)
 - Craigmore (ID: 25)
+- Tigh-na-Beithe (ID: 26)
 - Birnam Bank Cottage (ID: 27)
 - Elsey Cottage (ID: 28)
 - Birnam Bank (ID: 29)
@@ -477,7 +452,7 @@ VALID FEATURE NAMES
 - Bridge Street Terrace (ID: 45)
 - 12 Cathedral Street (ID: 46)
 - 18 Cathedral Street (ID: 47)
-- 18 Cathedral Street (ID: 48)
+- 18, 20 Cathedral Street (ID: 48)
 - 6,7 Water Wynd (ID: 49)
 - Chanonry (ID: 51)
 - Chanonry (ID: 52)
@@ -485,11 +460,15 @@ VALID FEATURE NAMES
 - Tay House (ID: 54)
 - 5 Brae Street (ID: 55)
 - Bakehouse Cottage (ID: 56)
+- 28 Atholl Street (ID: 58)
 - Jeremy Law (ID: 62)
 - 12a The Cross (ID: 63)
+- 20-26 Atholl Street (ID: 64)
 - The Duchess Anne (ID: 65)
 - The Old Church (ID: 66)
+- 1 Brae Street (ID: 69)
 - 3, 6, 9 Saltire Court (ID: 71)
+- 14-18 Atholl Street (ID: 73)
 - Perth Arms Hotel (ID: 74)
 - The Old Smithy (ID: 75)
 - Stables Cottage (ID: 77)
@@ -509,6 +488,7 @@ VALID FEATURE NAMES
 - Craigrankie (ID: 95)
 - Tayhill (ID: 96)
 - Hillhead House (ID: 97)
+- Stables Cottage (ID: 98)
 - Birnam Arts (ID: 109)
 - Glasalt (ID: 118)
 - Herons (ID: 119)
@@ -518,7 +498,6 @@ VALID FEATURE NAMES
 - Cottage (ID: 125)
 - Spoutswell Cottage (ID: 126)
 - Dean's House (ID: 129)
-- Rectory House (ID: 130)
 - Rectory House (ID: 131)
 - 2  - Atholl Park (ID: 133)
 - 1 Water Wynd (ID: 135)
@@ -526,8 +505,10 @@ VALID FEATURE NAMES
 - Lonsdale (ID: 137)
 - Thimmlefield - Atholl Park (ID: 139)
 - Greenwalk - Atholl Park (ID: 140)
+- 2, 4 Cathedral Street (ID: 141)
 - 5 Atholl Gardens (ID: 142)
 - The Haining - Atholl Park (ID: 143)
+- The Drill Hall (ID: 144)
 - 4 - Atholl Park (ID: 145)
 - 5 - Atholl Park (ID: 146)
 - Deanholm - Atholl Park (ID: 147)
@@ -535,7 +516,6 @@ VALID FEATURE NAMES
 - 1 Atholl Gardens (ID: 150)
 - 3 Atholl Gardens (ID: 152)
 - 2 Atholl Gardens (ID: 153)
-- Highland Offroad (ID: 156)
 - 15 Atholl Gardens (ID: 157)
 - 10 Atholl Gardens (ID: 158)
 - Bruce Gardens Apartments (ID: 159)
@@ -810,7 +790,10 @@ VALID FEATURE NAMES
 - Fungarth Farmhouse (ID: 604)
 - Flint Cottage (ID: 607)
 - Haughend (ID: 616)
+- Clunie Cottage (ID: 618)
+- 21-23 Atholl Street (ID: 619)
 - Elizabeth Allison Interiors (ID: 620)
+- St. Ninians Wynd Buildings (ID: 622)
 - Royal Dunkeld Hotel Annex (ID: 623)
 - Gallowhill Lodge (ID: 625)
 - Old Abattoir (ID: 634)
@@ -819,14 +802,22 @@ VALID FEATURE NAMES
 - 7 Brae Street (ID: 638)
 - Greenhouse (ID: 643)
 - The Ell House (ID: 647)
+- 6 Cathedral Street (ID: 652)
 - 2 Water Wynd (ID: 655)
 - 3 Water Wynd (ID: 656)
 - 4 Water Wynd (ID: 657)
 - NULL5 Water Wynd (ID: 658)
+- 15-17 Atholl Street (ID: 662)
 - Dunkeld Fish Bar (ID: 663)
+- 3-8 Atholl Street (ID: 664)
+- 2 Atholl Street (ID: 665)
 - 15 The Cross (ID: 666)
 - Atholl Memorial Fountain (ID: 669)
+- 20-26 Atholl Street (ID: 688)
+- 20-26 Atholl Street (ID: 689)
+- 25-27 Atholl Street (ID: 690)
 - Macbeth Cottage (ID: 691)
+- The Factors House (ID: 692)
 - Erigmore (ID: 693)
 - Chalet (ID: 695)
 - MUGA (ID: 697)
@@ -867,6 +858,7 @@ VALID FEATURE NAMES
 - Caravan (ID: 760)
 - Caravan (ID: 761)
 - Caravan (ID: 762)
+- Beatrix Potter Garden (ID: 766)
 - 48a Stell Park (ID: 768)
 - The Neuk (ID: 770)
 - The Birnam Oak Cafe (ID: 773)
@@ -921,15 +913,28 @@ VALID FEATURE NAMES
 - Parkview (ID: 837)
 - Birnam CD & DVD Duplication (ID: 838)
 - 1 Station Road (ID: 846)
-- 2 Station Road (ID: 847)
+- Glen Lea (ID: 847)
 - Balgownie (ID: 848)
 - Westwood (ID: 849)
+- 9 Atholl Street (ID: 850)
+- 11-13 Atholl Street (ID: 851)
+- 7 Atholl Street (ID: 852)
+- 5 Atholl Street (ID: 853)
+- 3 Atholl Street (ID: 854)
+- 1 Atholl Street (ID: 855)
 - Bob's Mechanical Repairs (ID: 861)
 - Woodside (ID: 862)
 - The Craft Diner (ID: 864)
 - Greenhouse (ID: 865)
 - Greenhouse (ID: 866)
+- 1 Cathedral Street (ID: 867)
+- 3 Cathedral Street (ID: 868)
+- 5, 7 Cathedral Street (ID: 869)
+- 9, 11 Cathedral Street (ID: 870)
+- 13,15 Cathedral Street (ID: 871)
+- 17 Cathedral Street (ID: 872)
 - 19 Cathedral Street (ID: 873)
+- 21, 23 Cathedral Street (ID: 874)
 - Chalet (ID: 875)
 - Chalet (ID: 876)
 - Chalet (ID: 877)
@@ -995,10 +1000,12 @@ VALID FEATURE NAMES
 - Greenhouse (ID: 939)
 - Workshop (ID: 949)
 - Walnut Tree Cottage (ID: 950)
-- Air Raid Shelter? (ID: 955)
+- Air Raid Shelter (ID: 955)
 - Kincraig (ID: 958)
 - Woodlark Cottage (ID: 959)
 - Dunkeld & Birnam, Signal Box (ID: 974)
+- 1, 3 The Cross (ID: 976)
+- 11 The Cross (ID: 977)
 - Dunkeld Cathedral - Quire (ID: 979)
 - St Adamnan's Cottage (ID: 980)
 - Dunkeld Cathedral - Knave (ID: 981)
@@ -1010,6 +1017,7 @@ VALID FEATURE NAMES
 - Old Dunkeld House (ruin) (ID: 987)
 - St Ninian's Chapel (ID: 998)
 - Dairy (ID: 999)
+- 2, 4 The Cross (ID: 1001)
 - Palace (Unfinished) (ID: 1002)
 - Dunkeld Bridge (ID: 1003)
 - Old Village House (ID: 1004)
@@ -1028,7 +1036,11 @@ VALID FEATURE NAMES
 - Old Bridge (ID: 1017)
 - Bishop Brown Bridge (ID: 1018)
 - Bishop Brown Bridge Remains (ID: 1019)
+- Lodge (ID: 1022)
 - Birnam House (ID: 1023)
 - St. Mary's Tower (ID: 1024)
 - War Memorial (ID: 1025)
 - Niel Gow Statue (ID: 1026)
+- St. Jerome's Chapel (ID: 1027)
+- St. Jerome's Chapel (ID: 1028)
+- Gate (ID: 1029)
