@@ -103,6 +103,31 @@
       "from_year": 1833,
       "to_year": null
     },
+    "65": {
+      "identity": "[\"osm:w230268229,ohm:w200130098\",\"the duchess anne\",\"yes\",\"Polygon\",[-3.58736,56.56571]]",
+      "from_year": 1853,
+      "to_year": null
+    },
+    "74": {
+      "identity": "[\"osm:w230268239,ohm:w200130097\",\"perth arms hotel\",\"hotel\",\"Polygon\",[-3.58595,56.56574]]",
+      "from_year": 1755,
+      "to_year": null
+    },
+    "109": {
+      "identity": "[\"osm:w335592451\",\"birnam arts\",\"civic\",\"Polygon\",[-3.5775,56.55849]]",
+      "from_year": 2001,
+      "to_year": null
+    },
+    "129": {
+      "identity": "[\"\",\"dean's house\",\"house\",\"Polygon\",[-3.58868,56.56524]]",
+      "from_year": 1515,
+      "to_year": 1714
+    },
+    "131": {
+      "identity": "[\"\",\"rectory house\",\"house\",\"Polygon\",[-3.58868,56.56524]]",
+      "from_year": 1715,
+      "to_year": null
+    },
     "159": {
       "identity": "[\"osm:w599475482\",\"bruce gardens apartments\",\"apartments\",\"Polygon\",[-3.58538,56.5622]]",
       "from_year": 1990,
