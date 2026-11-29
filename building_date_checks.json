@@ -433,6 +433,16 @@
       "from_year": 1985,
       "to_year": null
     },
+    "766": {
+      "identity": "[\"osm:w1124640660\",\"beatrix potter garden\",\"roof\",\"Polygon\",[-3.57787,56.55869]]",
+      "from_year": 1992,
+      "to_year": null
+    },
+    "1027": {
+      "identity": "[\"\",\"st. jerome's chapel\",\"chapel\",\"Polygon\",[-3.57681,56.56425]]",
+      "from_year": null,
+      "to_year": 1499
+    },
     "39_pre1913": {
       "identity": "[\"osm:w217396598,ohm:w202061512\",\"birnam hotel\",\"hotel\",\"Polygon\",[-3.57768,56.55945]]",
       "from_year": 1850,
