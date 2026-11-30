@@ -276,11 +276,16 @@ html[data-tour] #comparisonViewer { display: none !important; }
         <label><input id="smokeVis" type="checkbox" checked> Smoke effects</label>
         <label><input id="treeVis" type="checkbox" checked> Trees</label>
         <label><input id="roadAreasVis" type="checkbox" checked> Road surfaces & markings</label>
-        <label><input id="urbanGroundVis" type="checkbox" checked> Urban ground areas</label>
+        <!-- Urban ground is switched off for now (building aprons + road pavements replace it). Tick this to bring it back. -->
+        <label><input id="urbanGroundVis" type="checkbox"> Urban ground areas</label>
         <label><input id="borderVis" type="checkbox" checked> Walls, hedges, bushes & fences</label>
         <label><input id="railModelsVis" type="checkbox" checked> 3D railway meshes</label>
         <label><input id="roadBridgeModelsVis" type="checkbox" checked> 3D road bridges</label>
         <label><input id="trainTrafficVis" type="checkbox" checked> Historical trains</label>
+        <label><input id="roadTrafficVis" type="checkbox" checked> Historical road traffic</label>
+        <label><input id="changeHighlightVis" type="checkbox"> Highlight what changes with the year</label>
+        <label><input id="snowVis" type="checkbox" checked> Snow on roofs in winter</label>
+        <label><input id="bankVis" type="checkbox" checked> Waterside banks</label>
         <label><input id="waterVis" type="checkbox" checked> Flowing water</label>
         <label><input id="mistVis" type="checkbox" checked> Mountain mist</label>
         <label><input id="texVis" type="checkbox" checked> Ground textures</label>
@@ -395,6 +400,10 @@ document.documentElement.dataset.mode = window.VIEWER_MODE;
 <!-- The minified Three.js build is about half the size of three.module.js (less to download and parse).
      GLTFLoader is only fetched if there are building models to load. -->
 
+<!-- Delaunator 5.0.1 (ISC licence, Mapbox): Delaunay triangulation, used to trace road centrelines from the road polygons. -->
+<script>
+!function(t,i){"object"==typeof exports&&"undefined"!=typeof module?module.exports=i():"function"==typeof define&&define.amd?define(i):(t="undefined"!=typeof globalThis?globalThis:t||self).Delaunator=i()}(this,(function(){"use strict";const t=11102230246251565e-32,i=134217729,s=(3+8*t)*t;function e(t,i,s,e,n){let h,r,l,o,a=i[0],f=e[0],c=0,u=0;f>a==f>-a?(h=a,a=i[++c]):(h=f,f=e[++u]);let _=0;if(c<t&&u<s)for(f>a==f>-a?(r=a+h,l=h-(r-a),a=i[++c]):(r=f+h,l=h-(r-f),f=e[++u]),h=r,0!==l&&(n[_++]=l);c<t&&u<s;)f>a==f>-a?(r=h+a,o=r-h,l=h-(r-o)+(a-o),a=i[++c]):(r=h+f,o=r-h,l=h-(r-o)+(f-o),f=e[++u]),h=r,0!==l&&(n[_++]=l);for(;c<t;)r=h+a,o=r-h,l=h-(r-o)+(a-o),a=i[++c],h=r,0!==l&&(n[_++]=l);for(;u<s;)r=h+f,o=r-h,l=h-(r-o)+(f-o),f=e[++u],h=r,0!==l&&(n[_++]=l);return 0===h&&0!==_||(n[_++]=h),_}function n(t){return new Float64Array(t)}const h=22204460492503146e-32,r=11093356479670487e-47,l=n(4),o=n(8),a=n(12),f=n(16),c=n(4);function u(t,n,u,_,d,g){const y=(n-g)*(u-d),w=(t-d)*(_-g),b=y-w,A=Math.abs(y+w);return Math.abs(b)>=33306690738754716e-32*A?b:-function(t,n,u,_,d,g,y){let w,b,A,k,M,p,x,S,T,z,U,m,K,L,v,F,P,E;const H=t-d,I=u-d,N=n-g,j=_-g;L=H*j,p=i*H,x=p-(p-H),S=H-x,p=i*j,T=p-(p-j),z=j-T,v=S*z-(L-x*T-S*T-x*z),F=N*I,p=i*N,x=p-(p-N),S=N-x,p=i*I,T=p-(p-I),z=I-T,P=S*z-(F-x*T-S*T-x*z),U=v-P,M=v-U,l[0]=v-(U+M)+(M-P),m=L+U,M=m-L,K=L-(m-M)+(U-M),U=K-F,M=K-U,l[1]=K-(U+M)+(M-F),E=m+U,M=E-m,l[2]=m-(E-M)+(U-M),l[3]=E;let q=function(t,i){let s=i[0];for(let e=1;e<t;e++)s+=i[e];return s}(4,l),D=h*y;if(q>=D||-q>=D)return q;if(M=t-H,w=t-(H+M)+(M-d),M=u-I,A=u-(I+M)+(M-d),M=n-N,b=n-(N+M)+(M-g),M=_-j,k=_-(j+M)+(M-g),0===w&&0===b&&0===A&&0===k)return q;if(D=r*y+s*Math.abs(q),q+=H*k+j*w-(N*A+I*b),q>=D||-q>=D)return q;L=w*j,p=i*w,x=p-(p-w),S=w-x,p=i*j,T=p-(p-j),z=j-T,v=S*z-(L-x*T-S*T-x*z),F=b*I,p=i*b,x=p-(p-b),S=b-x,p=i*I,T=p-(p-I),z=I-T,P=S*z-(F-x*T-S*T-x*z),U=v-P,M=v-U,c[0]=v-(U+M)+(M-P),m=L+U,M=m-L,K=L-(m-M)+(U-M),U=K-F,M=K-U,c[1]=K-(U+M)+(M-F),E=m+U,M=E-m,c[2]=m-(E-M)+(U-M),c[3]=E;const B=e(4,l,4,c,o);L=H*k,p=i*H,x=p-(p-H),S=H-x,p=i*k,T=p-(p-k),z=k-T,v=S*z-(L-x*T-S*T-x*z),F=N*A,p=i*N,x=p-(p-N),S=N-x,p=i*A,T=p-(p-A),z=A-T,P=S*z-(F-x*T-S*T-x*z),U=v-P,M=v-U,c[0]=v-(U+M)+(M-P),m=L+U,M=m-L,K=L-(m-M)+(U-M),U=K-F,M=K-U,c[1]=K-(U+M)+(M-F),E=m+U,M=E-m,c[2]=m-(E-M)+(U-M),c[3]=E;const C=e(B,o,4,c,a);L=w*k,p=i*w,x=p-(p-w),S=w-x,p=i*k,T=p-(p-k),z=k-T,v=S*z-(L-x*T-S*T-x*z),F=b*A,p=i*b,x=p-(p-b),S=b-x,p=i*A,T=p-(p-A),z=A-T,P=S*z-(F-x*T-S*T-x*z),U=v-P,M=v-U,c[0]=v-(U+M)+(M-P),m=L+U,M=m-L,K=L-(m-M)+(U-M),U=K-F,M=K-U,c[1]=K-(U+M)+(M-F),E=m+U,M=E-m,c[2]=m-(E-M)+(U-M),c[3]=E;const G=e(C,a,4,c,f);return f[G-1]}(t,n,u,_,d,g,A)}const _=Math.pow(2,-52),d=new Uint32Array(512);class g{static from(t,i=M,s=p){const e=t.length,n=new Float64Array(2*e);for(let h=0;h<e;h++){const e=t[h];n[2*h]=i(e),n[2*h+1]=s(e)}return new g(n)}constructor(t){const i=t.length>>1;if(i>0&&"number"!=typeof t[0])throw new Error("Expected coords to contain numbers.");this.coords=t;const s=Math.max(2*i-5,0);this._triangles=new Uint32Array(3*s),this._halfedges=new Int32Array(3*s),this._hashSize=Math.ceil(Math.sqrt(i)),this._hullPrev=new Uint32Array(i),this._hullNext=new Uint32Array(i),this._hullTri=new Uint32Array(i),this._hullHash=new Int32Array(this._hashSize),this._ids=new Uint32Array(i),this._dists=new Float64Array(i),this.update()}update(){const{coords:t,_hullPrev:i,_hullNext:s,_hullTri:e,_hullHash:n}=this,h=t.length>>1;let r=1/0,l=1/0,o=-1/0,a=-1/0;for(let i=0;i<h;i++){const s=t[2*i],e=t[2*i+1];s<r&&(r=s),e<l&&(l=e),s>o&&(o=s),e>a&&(a=e),this._ids[i]=i}const f=(r+o)/2,c=(l+a)/2;let d,g,w;for(let i=0,s=1/0;i<h;i++){const e=y(f,c,t[2*i],t[2*i+1]);e<s&&(d=i,s=e)}const k=t[2*d],M=t[2*d+1];for(let i=0,s=1/0;i<h;i++){if(i===d)continue;const e=y(k,M,t[2*i],t[2*i+1]);e<s&&e>0&&(g=i,s=e)}let p=t[2*g],x=t[2*g+1],S=1/0;for(let i=0;i<h;i++){if(i===d||i===g)continue;const s=b(k,M,p,x,t[2*i],t[2*i+1]);s<S&&(w=i,S=s)}let T=t[2*w],z=t[2*w+1];if(S===1/0){for(let i=0;i<h;i++)this._dists[i]=t[2*i]-t[0]||t[2*i+1]-t[1];A(this._ids,this._dists,0,h-1);const i=new Uint32Array(h);let s=0;for(let t=0,e=-1/0;t<h;t++){const n=this._ids[t],h=this._dists[n];h>e&&(i[s++]=n,e=h)}return this.hull=i.subarray(0,s),this.triangles=new Uint32Array(0),void(this.halfedges=new Uint32Array(0))}if(u(k,M,p,x,T,z)<0){const t=g,i=p,s=x;g=w,p=T,x=z,w=t,T=i,z=s}const U=function(t,i,s,e,n,h){const r=s-t,l=e-i,o=n-t,a=h-i,f=r*r+l*l,c=o*o+a*a,u=.5/(r*a-l*o);return{x:t+(a*f-l*c)*u,y:i+(r*c-o*f)*u}}(k,M,p,x,T,z);this._cx=U.x,this._cy=U.y;for(let i=0;i<h;i++)this._dists[i]=y(t[2*i],t[2*i+1],U.x,U.y);A(this._ids,this._dists,0,h-1),this._hullStart=d;let m=3;s[d]=i[w]=g,s[g]=i[d]=w,s[w]=i[g]=d,e[d]=0,e[g]=1,e[w]=2,n.fill(-1),n[this._hashKey(k,M)]=d,n[this._hashKey(p,x)]=g,n[this._hashKey(T,z)]=w,this.trianglesLen=0,this._addTriangle(d,g,w,-1,-1,-1);for(let h,r,l=0;l<this._ids.length;l++){const o=this._ids[l],a=t[2*o],f=t[2*o+1];if(l>0&&Math.abs(a-h)<=_&&Math.abs(f-r)<=_)continue;if(h=a,r=f,o===d||o===g||o===w)continue;let c=0;for(let t=0,i=this._hashKey(a,f);t<this._hashSize&&(c=n[(i+t)%this._hashSize],-1===c||c===s[c]);t++);c=i[c];let y,b=c;for(;y=s[b],u(a,f,t[2*b],t[2*b+1],t[2*y],t[2*y+1])>=0;)if(b=y,b===c){b=-1;break}if(-1===b)continue;let A=this._addTriangle(b,o,s[b],-1,-1,e[b]);e[o]=this._legalize(A+2),e[b]=A,m++;let k=s[b];for(;y=s[k],u(a,f,t[2*k],t[2*k+1],t[2*y],t[2*y+1])<0;)A=this._addTriangle(k,o,y,e[o],-1,e[k]),e[o]=this._legalize(A+2),s[k]=k,m--,k=y;if(b===c)for(;y=i[b],u(a,f,t[2*y],t[2*y+1],t[2*b],t[2*b+1])<0;)A=this._addTriangle(y,o,b,-1,e[b],e[y]),this._legalize(A+2),e[y]=A,s[b]=b,m--,b=y;this._hullStart=i[o]=b,s[b]=i[k]=o,s[o]=k,n[this._hashKey(a,f)]=o,n[this._hashKey(t[2*b],t[2*b+1])]=b}this.hull=new Uint32Array(m);for(let t=0,i=this._hullStart;t<m;t++)this.hull[t]=i,i=s[i];this.triangles=this._triangles.subarray(0,this.trianglesLen),this.halfedges=this._halfedges.subarray(0,this.trianglesLen)}_hashKey(t,i){return Math.floor(function(t,i){const s=t/(Math.abs(t)+Math.abs(i));return(i>0?3-s:1+s)/4}(t-this._cx,i-this._cy)*this._hashSize)%this._hashSize}_legalize(t){const{_triangles:i,_halfedges:s,coords:e}=this;let n=0,h=0;for(;;){const r=s[t],l=t-t%3;if(h=l+(t+2)%3,-1===r){if(0===n)break;t=d[--n];continue}const o=r-r%3,a=l+(t+1)%3,f=o+(r+2)%3,c=i[h],u=i[t],_=i[a],g=i[f];if(w(e[2*c],e[2*c+1],e[2*u],e[2*u+1],e[2*_],e[2*_+1],e[2*g],e[2*g+1])){i[t]=g,i[r]=c;const e=s[f];if(-1===e){let i=this._hullStart;do{if(this._hullTri[i]===f){this._hullTri[i]=t;break}i=this._hullPrev[i]}while(i!==this._hullStart)}this._link(t,e),this._link(r,s[h]),this._link(h,f);const l=o+(r+1)%3;n<d.length&&(d[n++]=l)}else{if(0===n)break;t=d[--n]}}return h}_link(t,i){this._halfedges[t]=i,-1!==i&&(this._halfedges[i]=t)}_addTriangle(t,i,s,e,n,h){const r=this.trianglesLen;return this._triangles[r]=t,this._triangles[r+1]=i,this._triangles[r+2]=s,this._link(r,e),this._link(r+1,n),this._link(r+2,h),this.trianglesLen+=3,r}}function y(t,i,s,e){const n=t-s,h=i-e;return n*n+h*h}function w(t,i,s,e,n,h,r,l){const o=t-r,a=i-l,f=s-r,c=e-l,u=n-r,_=h-l,d=f*f+c*c,g=u*u+_*_;return o*(c*g-d*_)-a*(f*g-d*u)+(o*o+a*a)*(f*_-c*u)<0}function b(t,i,s,e,n,h){const r=s-t,l=e-i,o=n-t,a=h-i,f=r*r+l*l,c=o*o+a*a,u=.5/(r*a-l*o),_=(a*f-l*c)*u,d=(r*c-o*f)*u;return _*_+d*d}function A(t,i,s,e){if(e-s<=20)for(let n=s+1;n<=e;n++){const e=t[n],h=i[e];let r=n-1;for(;r>=s&&i[t[r]]>h;)t[r+1]=t[r--];t[r+1]=e}else{let n=s+1,h=e;k(t,s+e>>1,n),i[t[s]]>i[t[e]]&&k(t,s,e),i[t[n]]>i[t[e]]&&k(t,n,e),i[t[s]]>i[t[n]]&&k(t,s,n);const r=t[n],l=i[r];for(;;){do{n++}while(i[t[n]]<l);do{h--}while(i[t[h]]>l);if(h<n)break;k(t,n,h)}t[s+1]=t[h],t[h]=r,e-n+1>=h-s?(A(t,i,n,e),A(t,i,s,h-1)):(A(t,i,s,h-1),A(t,i,n,e))}}function k(t,i,s){const e=t[i];t[i]=t[s],t[s]=e}function M(t){return t[0]}function p(t){return t[1]}return g}));
+</script>
 <script type="module">
   // Viewer build: v22 automatic event surface placement + v21 warm window lighting.
 import * as THREE from 'three';
@@ -663,6 +672,7 @@ const textureSummary = () => {
     uLift: { value: 0.3 },
     uSeasonMix: { value: 1 },
     uNightMix: { value: 0 },
+    uSnow: { value: 0 },                 // 0 = bare roofs, 1 = fully snow-covered (winter)
   };
   const vec3Array = n => Array.from({ length: n }, () => new THREE.Vector3());
   // The from/to palettes are mixed in the vertex/fragment shaders. Ground patterns stay in four
@@ -1056,6 +1066,208 @@ function triangulate(flat, holes) {
 }
 
 // ============================================================ main
+// ---- Road centrelines derived from roads_areas.geojson ---------------------------------------------------------------
+// roads_areas.geojson is the only road file that needs editing: every road polygon is traced into a centreline here
+// (the chordal axis of a Delaunay triangulation of its outline), and those lines drive road markings, ruts, wear,
+// tree clearance and traffic. Set ROAD_LINES_FROM_AREAS = false to go back to the lines in roads.geojson.
+const ROAD_LINES_FROM_AREAS = true;
+const CENTRELINE_CACHE_VERSION = 'v1';
+// ---- centreline extraction from thin road polygons (chordal axis of a Delaunay triangulation of the outline)
+function centrelinesFromPolygon(rings, opts = {}) {
+  // rings: [[ [x,y], ... ] ...] in local metres; first = outer ring, others = holes (closed or open)
+  const clean = rings.map(r => { const o = r.slice(); if (o.length > 1 && o[0][0] === o[o.length - 1][0] && o[0][1] === o[o.length - 1][1]) o.pop(); return o; })
+    .filter(r => r.length >= 3);
+  if (!clean.length) return [];
+  let A = 0, P = 0;
+  clean.forEach((r, ri) => {
+    let a = 0;
+    for (let i = 0; i < r.length; i++) { const p = r[i], q = r[(i + 1) % r.length]; a += p[0] * q[1] - q[0] * p[1]; P += Math.hypot(q[0] - p[0], q[1] - p[1]); }
+    A += ri === 0 ? Math.abs(a) / 2 : -Math.abs(a) / 2;
+  });
+  const width = Math.max(0.3, 2 * A / Math.max(P, 1e-6));
+  const step = Math.min(1.5, Math.max(0.5, width / 3));
+  // densify the outline; remember each ring's point order so boundary edges are known
+  const xs = [], ys = [], next = [], prev = [];
+  for (const r of clean) {
+    const first = xs.length;
+    for (let i = 0; i < r.length; i++) {
+      const p = r[i], q = r[(i + 1) % r.length], n = Math.max(1, Math.ceil(Math.hypot(q[0] - p[0], q[1] - p[1]) / step));
+      for (let k = 0; k < n; k++) { xs.push(p[0] + (q[0] - p[0]) * k / n); ys.push(p[1] + (q[1] - p[1]) * k / n); }
+    }
+    const last = xs.length;
+    for (let i = first; i < last; i++) { next[i] = i + 1 < last ? i + 1 : first; prev[i] = i > first ? i - 1 : last - 1; }
+  }
+  const N = xs.length;
+  if (N < 4) return [];
+  const coords = new Float64Array(N * 2);
+  for (let i = 0; i < N; i++) { coords[2 * i] = xs[i]; coords[2 * i + 1] = ys[i]; }
+  let del;
+  try { del = new Delaunator(coords); } catch (e) { return []; }
+  const tri = del.triangles, half = del.halfedges, T = tri.length / 3;
+  // point-in-polygon with y-buckets
+  const edges = []; let minY = Infinity, maxY = -Infinity;
+  for (let i = 0; i < N; i++) { edges.push([xs[i], ys[i], xs[next[i]], ys[next[i]]]); minY = Math.min(minY, ys[i]); maxY = Math.max(maxY, ys[i]); }
+  const B = Math.max(1, Math.min(64, Math.floor(Math.sqrt(N)))), bh = (maxY - minY) / B || 1, buckets = Array.from({ length: B }, () => []);
+  for (const e of edges) {
+    const b0 = Math.max(0, Math.min(B - 1, Math.floor((Math.min(e[1], e[3]) - minY) / bh))), b1 = Math.max(0, Math.min(B - 1, Math.floor((Math.max(e[1], e[3]) - minY) / bh)));
+    for (let b = b0; b <= b1; b++) buckets[b].push(e);
+  }
+  const inside = (px, py) => {
+    const b = Math.max(0, Math.min(B - 1, Math.floor((py - minY) / bh)));
+    let c = false;
+    for (const e of buckets[b]) if ((e[1] > py) !== (e[3] > py) && px < (e[2] - e[0]) * (py - e[1]) / (e[3] - e[1]) + e[0]) c = !c;
+    return c;
+  };
+  const triIn = new Uint8Array(T);
+  for (let t = 0; t < T; t++) {
+    const a = tri[3 * t], b = tri[3 * t + 1], c = tri[3 * t + 2];
+    triIn[t] = inside((xs[a] + xs[b] + xs[c]) / 3, (ys[a] + ys[b] + ys[c]) / 3) ? 1 : 0;
+  }
+  const isBoundary = (a, b) => next[a] === b || next[b] === a;
+  // nodes: internal edges (midpoints) + triangle centroids for terminals/junctions
+  const nodeX = [], nodeY = [], adj = [], edgeNode = new Int32Array(tri.length).fill(-1);
+  const addNode = (x, y) => { nodeX.push(x); nodeY.push(y); adj.push([]); return nodeX.length - 1; };
+  const link = (i, j) => { const d = Math.hypot(nodeX[i] - nodeX[j], nodeY[i] - nodeY[j]); adj[i].push([j, d]); adj[j].push([i, d]); };
+  const midNode = e => {
+    const o = half[e], key = o >= 0 && o < e ? o : e;
+    let id = edgeNode[key];
+    if (id < 0) {
+      const a = tri[e], b = tri[e % 3 === 2 ? e - 2 : e + 1];
+      id = addNode((xs[a] + xs[b]) / 2, (ys[a] + ys[b]) / 2); edgeNode[key] = id;
+    }
+    return id;
+  };
+  for (let t = 0; t < T; t++) {
+    if (!triIn[t]) continue;
+    const internal = [];
+    for (let k = 0; k < 3; k++) {
+      const e = 3 * t + k, a = tri[e], b = tri[k === 2 ? 3 * t : e + 1], o = half[e];
+      if (o >= 0 && triIn[(o / 3) | 0] && !isBoundary(a, b)) internal.push(e);
+    }
+    const cx = (xs[tri[3 * t]] + xs[tri[3 * t + 1]] + xs[tri[3 * t + 2]]) / 3, cy = (ys[tri[3 * t]] + ys[tri[3 * t + 1]] + ys[tri[3 * t + 2]]) / 3;
+    if (internal.length === 2) link(midNode(internal[0]), midNode(internal[1]));
+    else if (internal.length === 1) link(midNode(internal[0]), addNode(cx, cy));
+    else if (internal.length === 3) { const c = addNode(cx, cy); for (const e of internal) link(midNode(e), c); }
+  }
+  if (!nodeX.length) return [];
+  // longest path (and, optionally, long side branches) through the skeleton graph
+  const dijkstra = (sources) => {
+    const dist = new Float64Array(nodeX.length).fill(Infinity), from = new Int32Array(nodeX.length).fill(-1), heap = [];
+    const push = (d, n) => { heap.push([d, n]); let i = heap.length - 1; while (i > 0) { const p = (i - 1) >> 1; if (heap[p][0] <= heap[i][0]) break; [heap[p], heap[i]] = [heap[i], heap[p]]; i = p; } };
+    const pop = () => { const top = heap[0], last = heap.pop(); if (heap.length) { heap[0] = last; let i = 0; for (;;) { let l = 2 * i + 1, r = l + 1, m = i; if (l < heap.length && heap[l][0] < heap[m][0]) m = l; if (r < heap.length && heap[r][0] < heap[m][0]) m = r; if (m === i) break; [heap[m], heap[i]] = [heap[i], heap[m]]; i = m; } } return top; };
+    for (const s of sources) { dist[s] = 0; push(0, s); }
+    while (heap.length) { const [d, n] = pop(); if (d > dist[n]) continue; for (const [m, w] of adj[n]) if (d + w < dist[m]) { dist[m] = d + w; from[m] = n; push(d + w, m); } }
+    return { dist, from };
+  };
+  const farthest = (dist) => { let best = -1, bd = -1; for (let i = 0; i < dist.length; i++) if (dist[i] < Infinity && dist[i] > bd) { bd = dist[i]; best = i; } return best; };
+  const used = new Uint8Array(nodeX.length), out = [];
+  const trace = (end, from) => { const path = []; for (let n = end; n >= 0 && (!used[n] || path.length === 0 || true); n = from[n]) { path.push(n); if (from[n] < 0 || used[from[n]]) { if (from[n] >= 0) path.push(from[n]); break; } } return path.reverse(); };
+  // component handling: start from node 0's component
+  const seen = new Uint8Array(nodeX.length);
+  for (let s0 = 0; s0 < nodeX.length; s0++) {
+    if (seen[s0]) continue;
+    const d0 = dijkstra([s0]);
+    for (let i = 0; i < d0.dist.length; i++) if (d0.dist[i] < Infinity) seen[i] = 1;
+    const a = farthest(d0.dist), da = dijkstra([a]), b = farthest(da.dist);
+    const main = []; for (let n = b; n >= 0; n = da.from[n]) main.push(n);
+    if (main.length < 2 || da.dist[b] < Math.max(opts.minLength ?? 6, width * 2.5)) continue;   // drop tiny fragments from sliver triangles
+    main.forEach(n => used[n] = 1); out.push(main);
+    const minBranch = Math.max(opts.minBranch ?? 10, width * 4);
+    for (let guard = 0; guard < 6; guard++) {                       // long side branches (junction-shaped polygons)
+      const srcs = []; for (let i = 0; i < used.length; i++) if (used[i]) srcs.push(i);
+      const db = dijkstra(srcs); let bn = -1, bd = minBranch;
+      for (let i = 0; i < db.dist.length; i++) if (!used[i] && db.dist[i] < Infinity && db.dist[i] > bd) { bd = db.dist[i]; bn = i; }
+      if (bn < 0) break;
+      const br = []; for (let n = bn; n >= 0 && !used[n]; n = db.from[n]) { br.push(n); used[n] = 1; }
+      const join = db.from[br[br.length - 1]]; if (join >= 0) br.push(join);
+      out.push(br.reverse());
+    }
+  }
+  // smooth lightly, then simplify
+  const tol = opts.tolerance ?? 0.2;
+  const simplified = out.map(ids => {
+    let pts = ids.map(n => [nodeX[n], nodeY[n]]);
+    for (let it = 0; it < 2; it++) pts = pts.map((p, i) => (i === 0 || i === pts.length - 1) ? p : [(pts[i - 1][0] + 2 * p[0] + pts[i + 1][0]) / 4, (pts[i - 1][1] + 2 * p[1] + pts[i + 1][1]) / 4]);
+    const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+    const rdp = (lo, hi) => {
+      let md = 0, mi = -1; const [ax, ay] = pts[lo], [bx, by] = pts[hi], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      for (let i = lo + 1; i < hi; i++) { const t = Math.max(0, Math.min(1, ((pts[i][0] - ax) * dx + (pts[i][1] - ay) * dy) / l2)); const d = Math.hypot(pts[i][0] - ax - dx * t, pts[i][1] - ay - dy * t); if (d > md) { md = d; mi = i; } }
+      if (md > tol && mi > 0) { keep[mi] = 1; rdp(lo, mi); rdp(mi, hi); }
+    };
+    rdp(0, pts.length - 1);
+    return pts.filter((_, i) => keep[i]);
+  }).filter(l => l.length >= 2);
+  // drop side lines that just run alongside the longer ones (sliver artefacts); keep genuine branches
+  const len = l => { let s = 0; for (let i = 1; i < l.length; i++) s += Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]); return s; };
+  const near = (p, line, r) => {
+    for (let i = 0; i < line.length - 1; i++) {
+      const [ax, ay] = line[i], [bx, by] = line[i + 1], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy || 1;
+      const t = Math.max(0, Math.min(1, ((p[0] - ax) * dx + (p[1] - ay) * dy) / l2));
+      if (Math.hypot(p[0] - ax - dx * t, p[1] - ay - dy * t) <= r) return true;
+    }
+    return false;
+  };
+  simplified.sort((p, q) => len(q) - len(p));
+  const kept = [];
+  for (const line of simplified) {
+    if (kept.length) {
+      const far = line.filter(p => !kept.some(k => near(p, k, Math.max(3, width * 2.5))));
+      if (far.length < 2 || len(line) < Math.max(12, width * 5)) continue;
+    }
+    kept.push(line);
+  }
+  if (kept.length) return kept;
+  // very short stubs: fall back to the polygon's principal axis
+  let mx = 0, my = 0; for (let i = 0; i < N; i++) { mx += xs[i]; my += ys[i]; } mx /= N; my /= N;
+  let sxx = 0, sxy = 0, syy = 0; for (let i = 0; i < N; i++) { const dx = xs[i] - mx, dy = ys[i] - my; sxx += dx * dx; sxy += dx * dy; syy += dy * dy; }
+  const ang = 0.5 * Math.atan2(2 * sxy, sxx - syy), ux = Math.cos(ang), uy = Math.sin(ang);
+  let lo = Infinity, hi = -Infinity; for (let i = 0; i < N; i++) { const t = (xs[i] - mx) * ux + (ys[i] - my) * uy; lo = Math.min(lo, t); hi = Math.max(hi, t); }
+  return hi - lo > width * 0.8 ? [[[mx + ux * lo, my + uy * lo], [mx + ux * hi, my + uy * hi]]] : [];
+}
+
+const idbOpen = () => new Promise((res, rej) => {
+  const rq = indexedDB.open('ohm-viewer-cache', 1);
+  rq.onupgradeneeded = () => rq.result.createObjectStore('kv');
+  rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+});
+async function idbGet(key) {
+  try { const db = await idbOpen(); return await new Promise((res, rej) => { const r = db.transaction('kv').objectStore('kv').get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+  catch (_) { return undefined; }
+}
+async function idbSet(key, value) {
+  try { const db = await idbOpen(); await new Promise((res, rej) => { const tx = db.transaction('kv', 'readwrite'); tx.objectStore('kv').put(value, key); tx.oncomplete = res; tx.onerror = () => rej(tx.error); }); }
+  catch (_) { /* a missing cache only costs a recompute */ }
+}
+const fnv1a = str => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16); };
+// polys: GeoJSON polygon features (not rail). Returns LineString features carrying each polygon's properties, or null.
+async function deriveRoadCentrelines(polys, onProgress) {
+  if (typeof Delaunator === 'undefined') return null;
+  const key = `roadCentres:${CENTRELINE_CACHE_VERSION}:${polys.length}:${fnv1a(polys.map(f => JSON.stringify(f.geometry.coordinates)).join('|'))}`;
+  let perPolygon = await idbGet(key), cached = !!perPolygon;
+  if (!perPolygon) {
+    perPolygon = [];
+    let last = performance.now();
+    for (let i = 0; i < polys.length; i++) {
+      const g = polys[i].geometry, parts = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+      const lines = [];
+      for (const rings of parts) {
+        const lon0 = rings[0][0][0], lat0 = rings[0][0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110574;
+        const local = rings.map(r => r.map(([lo, la]) => [(lo - lon0) * kx, (la - lat0) * ky]));
+        for (const line of centrelinesFromPolygon(local)) lines.push(line.map(([x, y]) => [+(lon0 + x / kx).toFixed(7), +(lat0 + y / ky).toFixed(7)]));
+      }
+      perPolygon.push(lines);
+      if (performance.now() - last > 30) { last = performance.now(); if (onProgress) onProgress(i / polys.length); await tick(); }
+    }
+    idbSet(key, perPolygon);
+  }
+  const features = [];
+  polys.forEach((poly, i) => {
+    for (const line of perPolygon[i] || []) features.push({ type: 'Feature', properties: poly.properties, geometry: { type: 'LineString', coordinates: line } });
+  });
+  console.info(`Road centrelines: ${features.length} lines traced from ${polys.length} road polygons${cached ? ' (cached)' : ''}`);
+  return features;
+}
+
 async function start() {
   // Warm the glTF loader modules now (the import map is active here), so they are cached before the first model is needed.
   for (const m of ['loaders/GLTFLoader.js', 'loaders/DRACOLoader.js', 'libs/meshopt_decoder.module.js']) import('three/addons/' + m).catch(() => {});
@@ -1163,6 +1375,7 @@ async function start() {
     const p = f.properties || {};
     return { ...f, properties: { ...p, ...datedProps(p, null),
       _urban_hard_from: toYear(p.hard_surface_year) ?? 99999,
+      _bank_hard_from: toYear(p.bank_hard_year) ?? 99999,          // year a natural river bank becomes a stone embankment (never, by default)
     }};
   });
   const urbanGroundFeatures = base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'urban');
@@ -1272,8 +1485,15 @@ async function start() {
       ?? (cls === 'major' ? 1820 : 1870);
     const tarmacYear = firstYear(p.tarmac_year, p.asphalt_year, p.surfaced_year, p.macadam_year)
       ?? (cls === 'major' ? 1935 : 1955);
+    // Pavements flank carriageways only (not tracks, paths or rail), and not on bridges or in tunnels.
+    const flag = v => v === true || v === 1 || /^(yes|true|1|viaduct|aqueduct|movable|cantilever|suspension|arch)/i.test(String(v ?? ''));
+    const paveOk = surface === 'carriageway' && !flag(p.bridge) && !flag(p.tunnel)
+      && !(p.pavement === false || p.pavement === 'no' || p.pavement === 0);
+    const paveGravel = firstYear(p.pavement_gravel_year) ?? cobbleYear;
+    const paveHard = Math.max(firstYear(p.pavement_hard_year, p.pavement_tarmac_year) ?? tarmacYear, paveGravel);
     return {
       from_year: from, to_year: to,
+      _pave_ok: paveOk ? 1 : 0, _pave_gravel_from: paveGravel, _pave_hard_from: paveHard,
       _road_from: from == null ? -99999 : from,
       _road_to: to == null ? 99999 : to,
       _road_surface: surface,
@@ -1289,6 +1509,15 @@ async function start() {
   roadAreas.features = roadAreas.features.map(f => ({
     ...f, properties: { ...(f.properties || {}), ...roadSurfaceProps(f.properties || {}) }
   }));
+  // Road centrelines: traced from the road polygons (roads_areas.geojson), or taken from roads.geojson as a fallback.
+  const notRail = f => { const p = f.properties || {}; return String(p.kind || '').toLowerCase() !== 'rail' && String(p.cls || '').toLowerCase() !== 'rail'; };
+  let roadCentres = { type: 'FeatureCollection', features: [] };
+  if (ROAD_LINES_FROM_AREAS && roadAreas.features.length) {
+    statusEl.textContent = 'Tracing road centrelines…';
+    const traced = await deriveRoadCentrelines(roadAreas.features.filter(notRail), p => { statusEl.textContent = `Tracing road centrelines… ${Math.round(p * 100)}%`; });
+    if (traced && traced.length) roadCentres.features = traced;
+  }
+  if (!roadCentres.features.length) roadCentres.features = roads.features.filter(notRail);   // fallback: the centrelines in roads.geojson
   if (!roadAreas.features.length) {
     console.warn('No buffered road polygons loaded from roads_areas.geojson');
     statusEl.textContent = 'Warning: roads_areas.geojson was not loaded (check the filename and project root)';
@@ -1305,6 +1534,40 @@ async function start() {
 
   const mapsCfg = mapsCfgRaw && Array.isArray(mapsCfgRaw.maps) ? mapsCfgRaw : { maps: [] };
   const eventsCfg = eventsCfgRaw && Array.isArray(eventsCfgRaw.events) ? eventsCfgRaw : { events: [] };
+
+  // ---- ground transitions: a flat apron around every building, a pavement down each side of every road.
+  // They are draped MapLibre line layers (so they follow the terrain instead of floating on it), drawn as a
+  // wide stroke centred on the footprint/road edge: the outer half is the visible apron/pavement and the inner
+  // half is hidden under the footprint or road surface that is drawn on top of it.
+  // Material by year: trodden earth -> gravel -> tarmac/paving. Any feature can override the defaults with
+  //   buildings: apron_width (m), apron_gravel_year, apron_hard_year, apron: false (no apron)
+  //   roads:     pavement_gravel_year, pavement_hard_year, pavement: false (no pavement)
+  const APRON_GRAVEL_YEAR = 1860, APRON_HARD_YEAR = 1940;       // default building-apron material changes
+  const APRON_MIN_M = 0.2, APRON_MAX_M = 1.0, APRON_SIZE_FACTOR = 0.05;   // width scales with building size, then is clamped
+  const APRON_FADE_M = 0.6;                                     // how far the outer edge of a building apron fades out, in metres
+  const PAVEMENT_M = 1.8;                                       // width of each pavement, in metres
+  const APRON_COLOURS    = { dirt: '#8a7a5f', gravel: '#a59f92', hard: '#5d6066' };
+  const PAVEMENT_COLOURS = { dirt: '#857c62', gravel: '#a8a393', hard: '#9b9b97' };
+  const apronProps = f => {
+    const p = f.properties || {};
+    const gt = f.geometry?.type;
+    let size = 10;
+    try {
+      const [w, so, e, n] = geomBBox(f.geometry);
+      const dx = (e - w) * 111320 * Math.cos(so * Math.PI / 180), dy = (n - so) * 110574;
+      if (dx > 0 && dy > 0) size = Math.sqrt(dx * dy);
+    } catch (_) {}
+    const custom = Number(p.apron_width);
+    const gravel = toYear(p.apron_gravel_year) ?? APRON_GRAVEL_YEAR;
+    const hard = Math.max(toYear(p.apron_hard_year ?? p.apron_tarmac_year) ?? APRON_HARD_YEAR, gravel);
+    const off = p.apron === false || p.apron === 'no' || p.apron === 0;
+    return {
+      _apron_ok: (!off && (gt === 'Polygon' || gt === 'MultiPolygon')) ? 1 : 0,
+      _apron_m: Number.isFinite(custom) && custom > 0 ? custom : Math.min(APRON_MAX_M, Math.max(APRON_MIN_M, size * APRON_SIZE_FACTOR)),
+      _apron_gravel_from: gravel,
+      _apron_hard_from: hard,
+    };
+  };
 
   // Buildings: models are placed by centroid; everything else is clipped to the area so no footprint
   // pokes outside it.
@@ -1324,7 +1587,7 @@ async function start() {
     }
   }
   if (master) master.features = master.features.map(f =>
-    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM) } }));
+    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM), ...apronProps(f) } }));
   // The GLB path is stored per feature in properties.model. Resolve it against the
   // page URL so both project-relative paths (models/id.glb) and root-relative paths work.
   const MODEL_ASSET_REVISION = 'window-materials-v21-two-types-20261120';
@@ -1505,9 +1768,9 @@ async function start() {
   const slotOf = (pts, y) => { let lo = 0, hi = pts.length; while (lo < hi) { const m = (lo + hi) >> 1; if (pts[m] <= y) lo = m + 1; else hi = m; } return lo; };
   const basePts = changePoints(base.features, ['_from'], ['_to']);
   const roadPts = changePoints([...roads.features, ...roadAreas.features],
-    ['_road_from', '_road_cobble_year', '_road_tarmac_year', '_road_marking_year'], ['_road_to']);
+    ['_road_from', '_road_cobble_year', '_road_tarmac_year', '_road_marking_year', '_pave_gravel_from', '_pave_hard_from'], ['_road_to']);
   const forestPts = changePoints(forests.features, ['_from'], ['_to']);
-  const buildingPts = master ? changePoints(master.features, ['_from'], ['_to']) : new Float64Array(0);
+  const buildingPts = master ? changePoints(master.features, ['_from', '_apron_gravel_from', '_apron_hard_from'], ['_to']) : new Float64Array(0);
   // urban-ground colours only change when the year crosses a hard_surface_year, so restyle it only then
   const urbanHardPts = changePoints(base.features, ['_urban_hard_from'], []);
   let urbanSlot = -1;
@@ -1569,9 +1832,15 @@ async function start() {
     rail: ['all', ROAD_RAIL_FILTER, ...roadAreaDateFilters(y)],
     majorMarked: ['all', ['==', 'kind', 'road'], ['==', 'cls', 'major'], ['<=', '_road_marking_year', y], ...roadAreaDateFilters(y)],
     trackLines: ['all', ['==', 'kind', 'road'], ['==', 'cls', 'track'], ...roadAreaDateFilters(y)],
+    wornRoad: ['all', ROAD_CARRIAGEWAY_FILTER, ['>', '_road_tarmac_year', y], ...roadAreaDateFilters(y)],   // earth and cobbled roads
+    earthRoad: ['all', ROAD_CARRIAGEWAY_FILTER, ['>', '_road_cobble_year', y], ...roadAreaDateFilters(y)],  // unsurfaced roads
   });
 
   const fadeIn = (a, b, o) => ['interpolate', ['linear'], ['zoom'], a, 0, b, o];
+  // Line widths/offsets are in screen pixels, so convert metres -> pixels for every zoom. Base-2 interpolation of the
+  // zoom 12 and 20 stops is exact, because the pixel size of a metre doubles with each zoom level.
+  const PX_PER_M = z => 2 ** z / (78271.517 * Math.cos(AREA_CENTRE[1] * Math.PI / 180));
+  const groundWidth = metres => ['interpolate', ['exponential', 2], ['zoom'], 12, metres * PX_PER_M(12), 20, metres * PX_PER_M(20)];
   const ROAD_AREA_LAYERS = [
     { id: 'road-areas-base', source: 'roadAreas', type: 'fill', filterKey: 'all', paint: {
         'fill-color': ['case', ROAD_RAIL, '#77736b', ROAD_TRACK, '#787563', ROAD_PATH, '#928b78',
@@ -1591,21 +1860,102 @@ async function start() {
         'fill-color': '#52555c', 'fill-pattern': `road:asphalt:${season0}`, 'fill-opacity': fadeIn(13.5, 14.5, 0.90) } },
     { id: 'road-areas-rail-texture', minzoom: 13.5, source: 'roadAreas', type: 'fill', filterKey: 'rail', paint: {
         'fill-pattern': `road:ballast:${season0}`, 'fill-opacity': fadeIn(13.5, 14.5, 0.88) } },
+    // Road wear: a darker, polished strip down the middle of earth and cobbled roads, plus wheel ruts on unsurfaced ones.
+    { id: 'road-wear-centre', minzoom: 15, source: 'roadCentres', type: 'line', filterKey: 'wornRoad', paint: {
+        'line-color': '#6f6958', 'line-width': groundWidth(1.7), 'line-blur': groundWidth(0.9), 'line-opacity': fadeIn(15, 16, 0.34) } },
+    { id: 'road-rut-left', minzoom: 15.5, source: 'roadCentres', type: 'line', filterKey: 'earthRoad', paint: {
+        'line-color': '#5c5646', 'line-width': groundWidth(0.38), 'line-offset': groundWidth(-0.95), 'line-blur': groundWidth(0.18), 'line-opacity': fadeIn(15.5, 16.5, 0.42) } },
+    { id: 'road-rut-right', minzoom: 15.5, source: 'roadCentres', type: 'line', filterKey: 'earthRoad', paint: {
+        'line-color': '#5c5646', 'line-width': groundWidth(0.38), 'line-offset': groundWidth(0.95), 'line-blur': groundWidth(0.18), 'line-opacity': fadeIn(15.5, 16.5, 0.42) } },
     // Tracks retain subtle wheel wear, but the tones now sit much closer to the surrounding soil.
-    { id: 'road-track-rut-left', minzoom: 15, source: 'roads', type: 'line', filterKey: 'trackLines', paint: {
+    { id: 'road-track-rut-left', minzoom: 15, source: 'roadCentres', type: 'line', filterKey: 'trackLines', paint: {
         'line-color': '#5c594b', 'line-width': zoomW(0.2, 0.65), 'line-offset': zoomW(-0.65, -1.8),
         'line-opacity': 0.36, 'line-blur': 0.25 } },
-    { id: 'road-track-rut-right', minzoom: 15, source: 'roads', type: 'line', filterKey: 'trackLines', paint: {
+    { id: 'road-track-rut-right', minzoom: 15, source: 'roadCentres', type: 'line', filterKey: 'trackLines', paint: {
         'line-color': '#5c594b', 'line-width': zoomW(0.2, 0.65), 'line-offset': zoomW(0.65, 1.8),
         'line-opacity': 0.36, 'line-blur': 0.25 } },
-    { id: 'road-track-grass-crown', minzoom: 15, source: 'roads', type: 'line', filterKey: 'trackLines', paint: {
+    { id: 'road-track-grass-crown', minzoom: 15, source: 'roadCentres', type: 'line', filterKey: 'trackLines', paint: {
         'line-color': '#858674', 'line-width': zoomW(0.2, 0.65), 'line-opacity': 0.28 } },
     // Modern major roads use one simple dashed white centre line, with no solid edge markings.
-    { id: 'road-marking-centre', minzoom: 15, source: 'roads', type: 'line', filterKey: 'majorMarked', paint: {
+    { id: 'road-marking-centre', minzoom: 15, source: 'roadCentres', type: 'line', filterKey: 'majorMarked', paint: {
         'line-color': '#ffffff', 'line-width': zoomW(0.3, 0.9), 'line-dasharray': [3, 3],
         'line-opacity': 0.90 } },
   ];
   const ROAD_AREA_LAYER_IDS = ROAD_AREA_LAYERS.map(d => d.id);
+
+  // ---- ground transition layers (building aprons and road pavements)
+  // Line widths are in screen pixels, so convert metres -> pixels for every zoom. Base-2 interpolation of the
+  // zoom 12 and 20 stops is exact, because the pixel size of a metre doubles with each zoom level.
+  const groundWidthFromProp = (prop, extraM = 0) => ['interpolate', ['exponential', 2], ['zoom'],
+    12, ['*', ['+', ['get', prop], extraM], 2 * PX_PER_M(12)], 20, ['*', ['+', ['get', prop], extraM], 2 * PX_PER_M(20)]];   // prop = width outside the edge, in metres
+  const GROUND_MATERIALS = ['dirt', 'gravel', 'hard'];
+  const apronFilters = y => {
+    const common = [['==', ['get', '_apron_ok'], 1], ...buildingDateF(y)];
+    return {
+      dirt:   ['all', ...common, ['>',  ['get', '_apron_gravel_from'], y]],
+      gravel: ['all', ...common, ['<=', ['get', '_apron_gravel_from'], y], ['>', ['get', '_apron_hard_from'], y]],
+      hard:   ['all', ...common, ['<=', ['get', '_apron_hard_from'], y]],
+    };
+  };
+  const pavementFilters = y => {
+    const common = [['==', '_pave_ok', 1], ...roadAreaDateFilters(y)];
+    return {
+      dirt:   ['all', ...common, ['>',  '_pave_gravel_from', y]],
+      gravel: ['all', ...common, ['<=', '_pave_gravel_from', y], ['>', '_pave_hard_from', y]],
+      hard:   ['all', ...common, ['<=', '_pave_hard_from', y]],
+    };
+  };
+  const APRON_LAYERS = master ? GROUND_MATERIALS.map(m => ({ id: `building-apron-${m}`, material: m, source: 'master-buildings',
+    paint: { 'line-color': APRON_COLOURS[m], 'line-width': groundWidthFromProp('_apron_m', APRON_FADE_M), 'line-blur': groundWidth(APRON_FADE_M), 'line-opacity': fadeIn(14, 14.8, 1) } })) : [];
+  const PAVEMENT_LAYERS = GROUND_MATERIALS.map(m => ({ id: `road-pavement-${m}`, material: m, source: 'roadAreas',
+    paint: { 'line-color': PAVEMENT_COLOURS[m], 'line-width': groundWidth(2 * PAVEMENT_M), 'line-opacity': fadeIn(14, 14.8, 1) } }));
+  const APRON_LAYER_IDS = APRON_LAYERS.map(d => d.id), PAVEMENT_LAYER_IDS = PAVEMENT_LAYERS.map(d => d.id);
+  const setApronFilters = y => { const f = apronFilters(y);
+    APRON_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.material], { validate: false })); };
+  const setPavementFilters = y => { const f = pavementFilters(y);
+    PAVEMENT_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.material], { validate: false })); };
+
+  // Road verges: a soft grass fringe just outside the pavement (or outside the carriageway edge before pavements).
+  const VERGE_M = 1.5;
+  const vergeColour = season => mixHex(GREEN_TINT[season], '#59683a', 0.4);
+  const VERGE_LAYER = { id: 'road-verge', source: 'roadAreas', paint: { 'line-color': vergeColour(season0),
+    'line-width': groundWidth(2 * (PAVEMENT_M + VERGE_M)), 'line-blur': groundWidth(VERGE_M), 'line-opacity': fadeIn(14, 15, 0.85) } };
+  const vergeFilter = y => ['all', ['==', '_pave_ok', 1], ...roadAreaDateFilters(y)];
+  const setVergeFilter = y => map.getLayer(VERGE_LAYER.id) && map.setFilter(VERGE_LAYER.id, vergeFilter(y), { validate: false });
+
+  // Waterside banks: a soft muddy margin with a thin shingle line at the water's edge. A water feature with
+  // `bank_hard_year` gets a narrow stone embankment from that year instead.
+  const BANK_LAYERS = [
+    { id: 'water-bank-mud', minzoom: 13, mat: 'natural', paint: { 'line-color': '#7a6f55', 'line-width': groundWidth(2 * 3.2),
+        'line-blur': groundWidth(2.4), 'line-opacity': fadeIn(13, 14, 0.8) } },
+    { id: 'water-bank-shingle', minzoom: 14, mat: 'natural', paint: { 'line-color': '#a39b86', 'line-width': groundWidth(2 * 1.3),
+        'line-blur': groundWidth(0.7), 'line-opacity': fadeIn(14, 15, 0.85) } },
+    { id: 'water-bank-stone', minzoom: 14, mat: 'hard', paint: { 'line-color': '#7f7e79', 'line-width': groundWidth(2 * 1.2),
+        'line-opacity': fadeIn(14, 15, 0.95) } },
+  ];
+  const bankFilters = y => {
+    const common = [K('water'), ...dateF(y)];
+    return { natural: ['all', ...common, ['>', ['get', '_bank_hard_from'], y]], hard: ['all', ...common, ['<=', ['get', '_bank_hard_from'], y]] };
+  };
+  const setBankFilters = y => { const f = bankFilters(y);
+    BANK_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.mat], { validate: false })); };
+
+  // "What changed" highlight: draped overlays that flash gold on whatever appears and red on whatever disappears
+  // when the year moves (see highlightYearChange). They start hidden and match nothing.
+  const CHANGE_NEW = '#ffcf3f', CHANGE_GONE = '#e0533d';
+  const noMatch = ['==', ['get', '__none'], 1];
+  const mkChangeFill = (id, source, colour) => ({ id, type: 'fill', source, filter: noMatch, layout: { visibility: 'none' },
+    paint: { 'fill-color': colour, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } }, max: 0.55 });
+  const mkChangeLine = (id, source, colour) => ({ id, type: 'line', source, filter: noMatch, layout: { visibility: 'none', 'line-join': 'round' },
+    paint: { 'line-color': colour, 'line-width': groundWidth(2.8), 'line-blur': groundWidth(0.8), 'line-opacity': 0,
+      'line-opacity-transition': { duration: 0 } }, max: 0.95 });
+  const CHANGE_LAYERS = [
+    mkChangeFill('change-gone-roads', 'roadAreas', CHANGE_GONE), mkChangeFill('change-new-roads', 'roadAreas', CHANGE_NEW),
+    ...(master ? [
+      mkChangeFill('change-gone-buildings', 'master-buildings', CHANGE_GONE), mkChangeFill('change-new-buildings', 'master-buildings', CHANGE_NEW),
+      mkChangeLine('change-gone-buildings-line', 'master-buildings', CHANGE_GONE), mkChangeLine('change-new-buildings-line', 'master-buildings', CHANGE_NEW),
+    ] : []),
+  ];
 
   const histMaps = (mapsCfg.maps || [])
     .filter(m => m.tiles && m.from_year != null && m.to_year != null)
@@ -1639,6 +1989,7 @@ async function start() {
     base:    { type: 'geojson', data: base,    maxzoom: 16, attribution: OSM },
     roads:      { type: 'geojson', data: roads,      maxzoom: 16, attribution: OSM },
     roadAreas:  { type: 'geojson', data: roadAreas,  maxzoom: 16, attribution: OSM },
+    roadCentres: { type: 'geojson', data: roadCentres, maxzoom: 16, attribution: OSM },
     forests:    { type: 'geojson', data: forests,    maxzoom: 16 },
     mask:    { type: 'geojson', data: { type: 'FeatureCollection', features: [mask] }, maxzoom: 14 },
     // A translucent area polygon lets night mode dim MapLibre's terrain/ground layers too.
@@ -1698,6 +2049,16 @@ async function start() {
       layout: { visibility: $('urbanGroundVis').checked ? 'visible' : 'none' },
       paint: { 'fill-color': urbanGroundColour(y0), 'fill-outline-color': urbanGroundOutline(y0), 'fill-opacity': 0.90,
         'fill-color-transition': { duration: 0 }, 'fill-outline-color-transition': { duration: 0 } } },
+    // Ground transitions: road verges and waterside banks, then building aprons, then road pavements, all beneath
+    // the road surfaces and footprints.
+    { id: VERGE_LAYER.id, type: 'line', source: VERGE_LAYER.source, minzoom: 14, filter: vergeFilter(y0),
+      layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: VERGE_LAYER.paint },
+    ...BANK_LAYERS.map(d => ({ id: d.id, type: 'line', source: 'base', minzoom: d.minzoom, filter: bankFilters(y0)[d.mat],
+      layout: { visibility: $('bankVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
+    ...APRON_LAYERS.map(d => ({ id: d.id, type: 'line', source: d.source, minzoom: 14, filter: apronFilters(y0)[d.material],
+      layout: { visibility: $('bldVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
+    ...PAVEMENT_LAYERS.map(d => ({ id: d.id, type: 'line', source: d.source, minzoom: 14, filter: pavementFilters(y0)[d.material],
+      layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
     ...ROAD_AREA_LAYERS.map(d => ({ id: d.id, type: d.type, source: d.source, ...(d.minzoom != null ? { minzoom: d.minzoom } : {}),
       filter: roadAreaFilters(y0)[d.filterKey],
       layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none',
@@ -1705,6 +2066,7 @@ async function start() {
     ...(master ? [{ id: 'master-footprints', type: 'fill', source: 'master-buildings', filter: ['all', ...buildingDateF(y0)],
       paint: { 'fill-color': ['case', ['==', ['get', 'manual'], true], '#d98e5f', ['!=', ['get', 'from_year'], null], '#c9b8a0', '#b8b8b8'],
                'fill-outline-color': '#847868', 'fill-opacity': 1 } }] : []),   // flat footprints, draped on the terrain (also used for picking)
+    ...CHANGE_LAYERS.map(({ max, ...spec }) => spec),
     { id: 'outside-mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#000000', 'fill-opacity': 1 } },
     // This is deliberately the final MapLibre style layer: it darkens the whole ground presentation
     // (terrain, ground cover, roads, water and historic map tiles) without dimming the Three.js scene
@@ -1874,6 +2236,547 @@ async function start() {
 
   const mPerPx = zoom => 78271.517 * Math.cos(AREA_CENTRE[1] * Math.PI / 180) / 2 ** zoom;
 
+  // ============================================================ road traffic (era-appropriate)
+  // Riders, carts, wagons and coaches on the old roads; early motor cars, then cars, vans, lorries and buses. Vehicles
+  // follow the road centrelines (a graph built from roads.geojson), keep to the left, queue behind one another and are
+  // only spawned near the camera. Bridge roads use a straight deck between their end heights.
+  const TRAFFIC_MIN_ZOOM = 15.2;
+  let roadTrafficOn = $('roadTrafficVis').checked;
+  let trafficVehicleCount = 0;
+  const trafficGroup = new THREE.Group();
+  trafficGroup.name = 'road-traffic'; trafficGroup.visible = false;
+  localScene.add(trafficGroup);
+  const trafficShown = () => roadTrafficOn && trafficVehicleCount > 0 && map.getZoom() >= TRAFFIC_MIN_ZOOM;
+
+  // Vehicles are merged boxes/cylinders in a +X forward, +Y left, +Z up frame, with vertex colours; white parts take the
+  // per-instance body colour.
+  const vBox = (x, y, z, sx, sy, sz, col) => ({ k: 'box', x, y, z, sx, sy, sz, col });
+  const vWheel = (x, y, z, r, w = 0.16, col = '#1d1d1f') => ({ k: 'cyl', x, y, z, r, w, col });
+  function vehicleGeometry(parts) {
+    const pos = [], nor = [], col = [], idx = [];
+    for (const p of parts) {
+      const g = p.k === 'cyl' ? new THREE.CylinderGeometry(p.r, p.r, p.w, 8) : new THREE.BoxGeometry(p.sx, p.sy, p.sz);
+      const c = new THREE.Color(p.col), base = pos.length / 3, pa = g.attributes.position, na = g.attributes.normal;
+      for (let i = 0; i < pa.count; i++) {
+        pos.push(pa.getX(i) + p.x, pa.getY(i) + p.y, pa.getZ(i) + p.z);
+        nor.push(na.getX(i), na.getY(i), na.getZ(i));
+        col.push(c.r, c.g, c.b);
+      }
+      for (let i = 0; i < g.index.count; i++) idx.push(base + g.index.getX(i));
+      g.dispose();
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geometry.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
+    geometry.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    geometry.setIndex(idx);
+    return geometry;
+  }
+  const horseParts = (ox, oy = 0) => [
+    vBox(ox, oy, 1.15, 1.5, 0.52, 0.62, '#6b4a2f'), vBox(ox + 0.95, oy, 1.55, 0.42, 0.26, 0.6, '#6b4a2f'),
+    vBox(ox + 1.25, oy, 1.75, 0.5, 0.2, 0.26, '#5e4129'), vBox(ox - 0.82, oy, 1.1, 0.1, 0.1, 0.55, '#2b1d14'),
+    ...[[0.55, 0.17], [0.55, -0.17], [-0.55, 0.17], [-0.55, -0.17]].map(([lx, ly]) => vBox(ox + lx, oy + ly, 0.42, 0.12, 0.12, 0.84, '#4a3322')),
+  ];
+  const personParts = (x, y, z, jacket) => [
+    vBox(x, y, z + 0.3, 0.3, 0.34, 0.6, jacket), vBox(x, y, z + 0.78, 0.2, 0.2, 0.22, '#d9a982'), vBox(x, y, z + 0.93, 0.26, 0.26, 0.07, '#2b2b2b'),
+  ];
+  const GLASS = '#1a2430', WOOD = '#8a6a43';
+  const CAR_COLOURS = {
+    early: ['#1b1b1b', '#5a1d1d', '#1f3a2a', '#2a2f4a'],
+    classic: ['#1b1b1b', '#7c1f1f', '#2b4a73', '#d9d2b6', '#4c6a4f', '#8c8c88', '#6d1b2c'],
+    modern: ['#c8ccd0', '#1c1f24', '#9a1c1c', '#2a4a8c', '#e6e6e6', '#3d5d3a', '#d9a521', '#7d838a', '#f0f0f0'],
+  };
+  const VEHICLES = {
+    rider: { speed: [3.2, 5.2], lane: 0.9, cap: 6, animal: true,
+      parts: [...horseParts(0), ...personParts(0.05, 0, 1.38, '#3b4a63')] },
+    cart: { speed: [2.0, 3.2], lane: 0.9, cap: 6, animal: true, parts: [
+      ...horseParts(1.9), vBox(1.0, 0.4, 1.0, 1.8, 0.06, 0.06, '#5a3f25'), vBox(1.0, -0.4, 1.0, 1.8, 0.06, 0.06, '#5a3f25'),
+      vBox(-0.3, 0, 0.95, 1.9, 1.15, 0.45, WOOD), vBox(-0.3, 0.6, 1.3, 1.9, 0.06, 0.35, '#7a5b38'), vBox(-0.3, -0.6, 1.3, 1.9, 0.06, 0.35, '#7a5b38'),
+      vBox(0.45, 0, 1.3, 0.4, 0.9, 0.1, '#5a3f25'), vWheel(-0.4, 0.66, 0.5, 0.5, 0.1, '#3a2c20'), vWheel(-0.4, -0.66, 0.5, 0.5, 0.1, '#3a2c20'),
+      ...personParts(0.45, 0, 1.3, '#6b5a3a')] },
+    wagon: { speed: [1.8, 2.8], lane: 1.0, cap: 4, animal: true, parts: [
+      ...horseParts(3.9), ...horseParts(2.3), vBox(1.5, 0, 0.8, 2.6, 0.1, 0.1, '#5a3f25'),
+      vBox(-1.4, 0, 1.15, 3.4, 1.5, 0.7, '#7a3a2e'), vBox(-1.4, 0, 1.9, 3.2, 1.3, 0.6, '#d8cfae'),
+      vWheel(-2.2, 0.86, 0.6, 0.6, 0.12, '#3a2c20'), vWheel(-2.2, -0.86, 0.6, 0.6, 0.12, '#3a2c20'),
+      vWheel(-0.5, 0.86, 0.5, 0.46, 0.12, '#3a2c20'), vWheel(-0.5, -0.86, 0.5, 0.46, 0.12, '#3a2c20'),
+      ...personParts(0.3, 0, 1.35, '#4a5a3a')] },
+    coach: { speed: [4.0, 6.0], lane: 1.0, cap: 3, animal: true, parts: [
+      ...horseParts(2.7, 0.45), ...horseParts(2.7, -0.45), vBox(1.6, 0, 0.9, 2.4, 0.1, 0.1, '#2b2024'),
+      vBox(-0.2, 0, 1.5, 2.7, 1.35, 1.4, '#2f2428'), vBox(-0.2, 0, 1.78, 2.4, 1.38, 0.4, GLASS), vBox(-0.2, 0, 2.3, 2.8, 1.4, 0.1, '#1b1618'),
+      vWheel(-1.0, 0.8, 0.6, 0.6, 0.12, '#1b1618'), vWheel(-1.0, -0.8, 0.6, 0.6, 0.12, '#1b1618'),
+      vWheel(1.0, 0.8, 0.42, 0.42, 0.12, '#1b1618'), vWheel(1.0, -0.8, 0.42, 0.42, 0.12, '#1b1618'),
+      ...personParts(1.5, 0, 1.75, '#2f3b2f')] },
+    carEarly: { speed: [4.5, 7.5], lane: 1.3, cap: 6, palette: CAR_COLOURS.early, parts: [
+      vBox(0, 0, 0.78, 3.3, 1.5, 0.6, '#ffffff'), vBox(1.2, 0, 0.98, 1.0, 1.2, 0.3, '#ffffff'),
+      vBox(-0.4, 0, 1.45, 1.6, 1.4, 0.75, GLASS), vBox(-0.4, 0, 1.86, 1.7, 1.45, 0.08, '#2b2b2b'),
+      vWheel(1.05, 0.8, 0.38, 0.38), vWheel(1.05, -0.8, 0.38, 0.38), vWheel(-1.05, 0.8, 0.38, 0.38), vWheel(-1.05, -0.8, 0.38, 0.38)] },
+    carClassic: { speed: [6.5, 11], lane: 1.3, cap: 8, palette: CAR_COLOURS.classic, parts: [
+      vBox(0, 0, 0.68, 4.1, 1.7, 0.62, '#ffffff'), vBox(-0.2, 0, 1.22, 2.1, 1.5, 0.5, GLASS), vBox(-0.2, 0, 1.5, 1.9, 1.5, 0.1, '#ffffff'),
+      vWheel(1.3, 0.85, 0.33, 0.33), vWheel(1.3, -0.85, 0.33, 0.33), vWheel(-1.3, 0.85, 0.33, 0.33), vWheel(-1.3, -0.85, 0.33, 0.33)] },
+    carModern: { speed: [7, 12], lane: 1.4, cap: 10, palette: CAR_COLOURS.modern, parts: [
+      vBox(0, 0, 0.66, 4.2, 1.78, 0.6, '#ffffff'), vBox(-0.3, 0, 1.2, 2.3, 1.62, 0.5, GLASS), vBox(-0.3, 0, 1.48, 2.0, 1.6, 0.08, '#ffffff'),
+      vWheel(1.3, 0.88, 0.33, 0.33), vWheel(1.3, -0.88, 0.33, 0.33), vWheel(-1.3, 0.88, 0.33, 0.33), vWheel(-1.3, -0.88, 0.33, 0.33)] },
+    van: { speed: [6, 10], lane: 1.4, cap: 4, palette: ['#f2f2f2', '#d6d6d0', '#3a5f8c', '#9aa3a8'], parts: [
+      vBox(0, 0, 1.2, 4.8, 1.9, 1.5, '#ffffff'), vBox(2.38, 0, 1.55, 0.06, 1.7, 0.5, GLASS),
+      vWheel(1.5, 0.95, 0.36, 0.36), vWheel(1.5, -0.95, 0.36, 0.36), vWheel(-1.5, 0.95, 0.36, 0.36), vWheel(-1.5, -0.95, 0.36, 0.36)] },
+    lorry: { speed: [5.5, 9], lane: 1.5, cap: 4, palette: ['#a02323', '#2f4f7f', '#d6d6d0', '#3f6b4a'], parts: [
+      vBox(2.4, 0, 1.55, 1.9, 2.3, 2.0, '#ffffff'), vBox(3.36, 0, 1.95, 0.06, 2.0, 0.6, GLASS),
+      vBox(-1.2, 0, 1.95, 5.2, 2.4, 2.2, '#7d8a96'), vBox(0.2, 0, 0.7, 7.2, 1.2, 0.3, '#333333'),
+      vWheel(2.3, 1.05, 0.5, 0.5, 0.22), vWheel(2.3, -1.05, 0.5, 0.5, 0.22), vWheel(-1.6, 1.05, 0.5, 0.5, 0.22), vWheel(-1.6, -1.05, 0.5, 0.5, 0.22)] },
+    bus: { speed: [5.5, 9], lane: 1.5, cap: 3, palette: ['#9c1f24', '#2f6a45', '#c9a227'], parts: [
+      vBox(0, 0, 1.75, 9.6, 2.5, 2.6, '#ffffff'), vBox(0, 0, 2.15, 9.0, 2.54, 0.7, GLASS), vBox(0, 0, 3.1, 9.4, 2.3, 0.1, '#e8e8e8'),
+      vWheel(3.0, 1.2, 0.5, 0.5, 0.24), vWheel(3.0, -1.2, 0.5, 0.5, 0.24), vWheel(-3.0, 1.2, 0.5, 0.5, 0.24), vWheel(-3.0, -1.2, 0.5, 0.5, 0.24)] },
+  };
+  const trafficMaterial = new THREE.MeshLambertMaterial({ vertexColors: true, flatShading: true });
+  for (const [name, spec] of Object.entries(VEHICLES)) {
+    spec.name = name;
+    spec.mesh = new THREE.InstancedMesh(vehicleGeometry(spec.parts), trafficMaterial, spec.cap);
+    spec.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(spec.cap * 3).fill(1), 3);
+    spec.mesh.frustumCulled = false; spec.mesh.count = 0;
+    trafficGroup.add(spec.mesh);
+  }
+  // [type, weight] for the year, and how busy the roads are.
+  const trafficFleet = y =>
+    y < 1830 ? [['rider', 3], ['cart', 2]]
+    : y < 1900 ? [['rider', 2], ['cart', 3], ['wagon', 2], ['coach', 1]]
+    : y < 1920 ? [['rider', 1], ['cart', 3], ['wagon', 1], ['coach', 1], ['carEarly', 1]]
+    : y < 1935 ? [['cart', 1], ['wagon', 1], ['carEarly', 3], ['lorry', 1], ['bus', 1]]
+    : y < 1975 ? [['carClassic', 6], ['van', 2], ['lorry', 2], ['bus', 1], ...(y < 1955 ? [['cart', 1]] : [])]
+    : [['carModern', 7], ['van', 2], ['lorry', 1], ['bus', 1]];
+  const trafficDensity = y => y < 1800 ? 0.45 : y < 1900 ? 0.65 : y < 1930 ? 0.7 : y < 1960 ? 0.9 : y < 1985 ? 1.1 : 1.3;
+  const pickOne = a => a[Math.floor(Math.random() * a.length)];
+  const pickWeighted = items => {
+    let r = Math.random() * items.reduce((sum, it) => sum + it[1], 0);
+    for (const it of items) { r -= it[1]; if (r <= 0) return it[0]; }
+    return items[items.length - 1][0];
+  };
+
+  let trafficGraph = null, trafficLast = 0, trafficSpawnAt = 0;
+  const vehicles = [];
+  const edgeLive = (edge, y) => edge.from <= y && y <= edge.to;
+  function buildTrafficGraph() {
+    const nodes = [], edges = [], grid = new Map(), CELL = 6;
+    const nodeFor = (e, n) => {
+      const gx = Math.floor(e / CELL), gy = Math.floor(n / CELL);
+      for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+        const list = grid.get(`${gx + dx},${gy + dy}`);
+        if (list) for (const id of list) if (Math.hypot(nodes[id].e - e, nodes[id].n - n) < CELL) return id;
+      }
+      const id = nodes.length, key = `${gx},${gy}`;
+      nodes.push({ e, n, links: [] });
+      if (!grid.has(key)) grid.set(key, []);
+      grid.get(key).push(id);
+      return id;
+    };
+    const flag = v => v === true || v === 1 || /^(yes|true|1|viaduct|aqueduct|movable|cantilever|suspension|arch)/i.test(String(v ?? ''));
+    // A road piece that mostly lies on a drivable deck model counts as a bridge span: never joined mid-span.
+    const onDeckMostly = (pts, cum) => {
+      if (!trafficDecks.length) return false;
+      const tmp = { pts, cum }, len = cum[cum.length - 1];
+      let n = 0, hit = 0;
+      for (let sv = 0; sv <= len; sv += 4) {
+        const q = sampleEdge(tmp, sv); n++;
+        if (trafficDecks.some(d => { const c = nearestDeckCell(d, q.e, q.n); return c && c.dist === 0; })) hit++;
+      }
+      return n > 0 && hit >= Math.max(2, n * 0.6);
+    };
+    for (const f of roadCentres.features) {
+      const p = f.properties || {};
+      if (String(p.kind || '').toLowerCase() !== 'road' || flag(p.tunnel)) continue;
+      const cls = String(p.cls || '').toLowerCase();
+      if (cls !== 'major' && cls !== 'minor' && cls !== 'track') continue;
+      const g = f.geometry;
+      const lines = g?.type === 'LineString' ? [g.coordinates] : g?.type === 'MultiLineString' ? g.coordinates : [];
+      for (const line of lines) {
+        const pts = [], cum = [0];
+        for (const c of line) {
+          const [e, n] = frame.toLocal(Number(c[0]), Number(c[1]));
+          if (!Number.isFinite(e) || !Number.isFinite(n)) continue;
+          const last = pts[pts.length - 1];
+          if (last) {
+            const d = Math.hypot(e - last[0], n - last[1]);
+            if (d < 0.25) continue;
+            cum.push(cum[cum.length - 1] + d);
+          }
+          pts.push([e, n]);
+        }
+        const len = cum[cum.length - 1];
+        if (pts.length < 2 || len < 6) continue;
+        const a = nodeFor(pts[0][0], pts[0][1]), b = nodeFor(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+        edges.push({ pts, cum, len, cls, a, b, from: p._road_from, to: p._road_to, bridge: flag(p.bridge), deck: onDeckMostly(pts, cum) });
+      }
+    }
+    return connectTrafficGraph(nodes, edges);
+  }
+  // Roads are drawn as many separate features, so joining only end-to-end leaves most junctions unconnected. This
+  // pass (1) splits a road wherever another road's end touches its side (a T junction), (2) splits both roads where
+  // two roads cross without a shared point, and (3) rebuilds every node's list of roads that leave it. Bridge roads
+  // are never joined mid-span.
+  function connectTrafficGraph(nodes, edges) {
+    const TOL = 5, BR = 14, GC = 25, segs = [], grid = new Map();
+    edges.forEach((edge, ei) => {
+      for (let i = 0; i < edge.pts.length - 1; i++) {
+        const a = edge.pts[i], b = edge.pts[i + 1], id = segs.length;
+        segs.push({ ei, i, a, b, len: edge.cum[i + 1] - edge.cum[i] });
+        for (let gx = Math.floor((Math.min(a[0], b[0]) - BR) / GC); gx <= Math.floor((Math.max(a[0], b[0]) + BR) / GC); gx++)
+          for (let gy = Math.floor((Math.min(a[1], b[1]) - BR) / GC); gy <= Math.floor((Math.max(a[1], b[1]) + BR) / GC); gy++) {
+            const key = `${gx},${gy}`;
+            if (!grid.has(key)) grid.set(key, []);
+            grid.get(key).push(id);
+          }
+      }
+    });
+    // Bridge approaches rarely meet the mapped roads exactly: pull each bridge end to the nearest other road end within
+    // BR metres (not to the bridge's own other end), and let it join the side of a road up to BR metres away.
+    const bridgeEnds = new Set();
+    edges.forEach(e => { if (e.bridge || e.deck) { bridgeEnds.add(e.a); bridgeEnds.add(e.b); } });
+    const remap = new Map();
+    for (const nid of bridgeEnds) {
+      let best = -1, bd = BR;
+      nodes.forEach((o, oid) => {
+        if (oid === nid || bridgeEnds.has(oid)) return;
+        const d = Math.hypot(o.e - nodes[nid].e, o.n - nodes[nid].n);
+        if (d < bd) { bd = d; best = oid; }
+      });
+      if (best >= 0) remap.set(nid, best);
+    }
+    for (const e of edges) { if (remap.has(e.a)) e.a = remap.get(e.a); if (remap.has(e.b)) e.b = remap.get(e.b); }
+    const bridgeJoin = new Set(); edges.forEach(e => { if (e.bridge || e.deck) { bridgeJoin.add(e.a); bridgeJoin.add(e.b); } });
+    const splits = edges.map(() => []);
+    const near = (ei, sv) => splits[ei].some(o => Math.abs(o.s - sv) < 4);
+    nodes.forEach((node, nid) => {                                   // (1) T junctions
+      const seen = new Set();
+      for (const sid of grid.get(`${Math.floor(node.e / GC)},${Math.floor(node.n / GC)}`) || []) {
+        const sg = segs[sid], edge = edges[sg.ei];
+        if (edge.a === nid || edge.b === nid || edge.bridge || edge.deck || seen.has(sg.ei)) continue;
+        const dx = sg.b[0] - sg.a[0], dy = sg.b[1] - sg.a[1];
+        const t = Math.min(1, Math.max(0, ((node.e - sg.a[0]) * dx + (node.n - sg.a[1]) * dy) / (dx * dx + dy * dy || 1)));
+        if (Math.hypot(sg.a[0] + dx * t - node.e, sg.a[1] + dy * t - node.n) > (bridgeJoin.has(nid) ? BR : TOL)) continue;
+        const sv = edge.cum[sg.i] + t * sg.len;
+        if (sv < 2 || sv > edge.len - 2 || near(sg.ei, sv)) continue;
+        seen.add(sg.ei); splits[sg.ei].push({ s: sv, node: nid });
+      }
+    });
+    const done = new Set();
+    for (const list of grid.values()) {                              // (2) crossings
+      for (let x = 0; x < list.length; x++) for (let y = x + 1; y < list.length; y++) {
+        const ia = Math.min(list[x], list[y]), ib = Math.max(list[x], list[y]), key = ia * 1e7 + ib;
+        if (done.has(key)) continue;
+        done.add(key);
+        const A = segs[ia], B = segs[ib];
+        if (A.ei === B.ei) continue;
+        const ea = edges[A.ei], eb = edges[B.ei];
+        if (ea.bridge || eb.bridge || ea.deck || eb.deck) continue;
+        const rx = A.b[0] - A.a[0], ry = A.b[1] - A.a[1], qx = B.b[0] - B.a[0], qy = B.b[1] - B.a[1];
+        const den = rx * qy - ry * qx;
+        if (Math.abs(den) < 1e-9) continue;
+        const t = ((B.a[0] - A.a[0]) * qy - (B.a[1] - A.a[1]) * qx) / den, u = ((B.a[0] - A.a[0]) * ry - (B.a[1] - A.a[1]) * rx) / den;
+        if (t <= 0 || t >= 1 || u <= 0 || u >= 1) continue;
+        const sa = ea.cum[A.i] + t * A.len, sb = eb.cum[B.i] + u * B.len;
+        if (sa < 2 || sa > ea.len - 2 || sb < 2 || sb > eb.len - 2 || near(A.ei, sa) || near(B.ei, sb)) continue;
+        const nid = nodes.length;
+        nodes.push({ e: A.a[0] + rx * t, n: A.a[1] + ry * t, links: [] });
+        splits[A.ei].push({ s: sa, node: nid }); splits[B.ei].push({ s: sb, node: nid });
+      }
+    }
+    const slice = (edge, s0, s1) => {
+      const pts = [], cum = []; let prev = null;
+      const push = (px, py) => {
+        if (prev && Math.hypot(px - prev[0], py - prev[1]) < 0.05) return;
+        cum.push(prev ? cum[cum.length - 1] + Math.hypot(px - prev[0], py - prev[1]) : 0);
+        pts.push([px, py]); prev = [px, py];
+      };
+      const p0 = sampleEdge(edge, s0); push(p0.e, p0.n);
+      for (let i = 1; i < edge.pts.length - 1; i++) if (edge.cum[i] > s0 + 0.05 && edge.cum[i] < s1 - 0.05) push(edge.pts[i][0], edge.pts[i][1]);
+      const p1 = sampleEdge(edge, s1); push(p1.e, p1.n);
+      return { pts, cum, len: cum[cum.length - 1] };
+    };
+    const out = [];
+    edges.forEach((edge, ei) => {
+      const sp = splits[ei].sort((p, q) => p.s - q.s);
+      if (!sp.length) { out.push(edge); return; }
+      const bounds = [0, ...sp.map(o => o.s), edge.len], ids = [edge.a, ...sp.map(o => o.node), edge.b];
+      for (let k = 0; k < ids.length - 1; k++) {
+        const sl = slice(edge, bounds[k], bounds[k + 1]);
+        if (sl.pts.length >= 2 && sl.len >= 0.5) out.push({ ...edge, ...sl, a: ids[k], b: ids[k + 1] });
+      }
+    });
+    for (const node of nodes) node.links = [];
+    for (const edge of out) {
+      edge.z0 = heightAt(edge.pts[0][0], edge.pts[0][1]);
+      edge.z1 = heightAt(edge.pts[edge.pts.length - 1][0], edge.pts[edge.pts.length - 1][1]);
+      nodes[edge.a].links.push({ edge, dir: 1 });
+      nodes[edge.b].links.push({ edge, dir: -1 });
+    }
+    return { nodes, edges: out };
+  }
+  // At a junction keep going roughly straight most of the time; sharp reversals are a last resort.
+  function pickNextLink(node, v, y) {
+    const fe = v.fe ?? 0, fn = v.fn ?? 0, opts = [];
+    for (const l of node.links) {
+      if (l.edge === v.edge || !edgeLive(l.edge, y) || (l.edge.cls === 'track' && !v.spec.animal)) continue;
+      const pts = l.edge.pts, m = pts.length;
+      const a = l.dir > 0 ? pts[0] : pts[m - 1], b = l.dir > 0 ? pts[1] : pts[m - 2];
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, cos = ((b[0] - a[0]) * fe + (b[1] - a[1]) * fn) / d;
+      opts.push({ l, w: cos < -0.6 ? 0.02 : (0.15 + ((cos + 1) / 2) ** 2) * (l.edge.cls === v.edge.cls ? 1.4 : 1) });
+    }
+    if (!opts.length) return null;
+    let r = Math.random() * opts.reduce((sum, o) => sum + o.w, 0);
+    for (const o of opts) { r -= o.w; if (r <= 0) return o.l; }
+    return opts[opts.length - 1].l;
+  }
+
+  // Drivable decks: a bridge (or any raised road) that is one of your building GLBs. Its upward-facing triangles are
+  // rasterised once into a small height grid, so vehicles ride the model's real deck instead of the river bed below.
+  // A model counts as drivable when its feature has drivable: true (or deck: true), btype "bridge", or a model path containing
+  // "bridge" (set drivable: false to opt out).
+  const trafficDecks = [], deckChecked = new Set();
+  const isDrivableModel = item => {
+    const p = item.props || {}, d = p.drivable ?? p.deck ?? p.road_deck ?? (/^bridge$/i.test(String(p.btype)) ? true : undefined);
+    if (d === false || /^(no|false|0)$/i.test(String(d))) return false;
+    if (d === true || /^(yes|true|1)$/i.test(String(d))) return true;
+    return /bridge/i.test(String(p.model || ''));
+  };
+  function buildDeck(item) {
+    const rootRotation = item.rootRotation.clone(); rootRotation.y = item.rotationY;
+    const base = new THREE.Matrix4().makeTranslation(item.e, item.n, item.z + item.dz).multiply(rotX).multiply(
+      new THREE.Matrix4().compose(item.rootPosition, new THREE.Quaternion().setFromEuler(rootRotation), new THREE.Vector3(item.scale, item.scale, item.scale)));
+    const M = new THREE.Matrix4(), v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()], tris = [];
+    let minE = Infinity, minN = Infinity, maxE = -Infinity, maxN = -Infinity;
+    for (const ref of item.instances) {
+      if (!ref.geometry) continue;
+      M.copy(base).multiply(ref.meshMatrix);
+      const pos = ref.geometry.attributes.position, idx = ref.geometry.index, count = idx ? idx.count : pos.count;
+      for (let i = 0; i + 2 < count; i += 3) {
+        for (let k = 0; k < 3; k++) { const vi = idx ? idx.getX(i + k) : i + k; v[k].set(pos.getX(vi), pos.getY(vi), pos.getZ(vi)).applyMatrix4(M); }
+        const ax = v[1].x - v[0].x, ay = v[1].y - v[0].y, az = v[1].z - v[0].z, bx = v[2].x - v[0].x, by = v[2].y - v[0].y, bz = v[2].z - v[0].z;
+        const cx = ay * bz - az * by, cy = az * bx - ax * bz, cz = ax * by - ay * bx, len = Math.hypot(cx, cy, cz);
+        if (len < 1e-6 || Math.abs(cz) / len < 0.5) continue;           // skip degenerate and steep (non-deck) triangles
+        tris.push(v[0].x, v[0].y, v[0].z, v[1].x, v[1].y, v[1].z, v[2].x, v[2].y, v[2].z);
+        for (let k = 0; k < 3; k++) { minE = Math.min(minE, v[k].x); maxE = Math.max(maxE, v[k].x); minN = Math.min(minN, v[k].y); maxN = Math.max(maxN, v[k].y); }
+      }
+    }
+    const cell = 0.5, w = Math.ceil((maxE - minE) / cell) + 1, h = Math.ceil((maxN - minN) / cell) + 1;
+    if (!tris.length || !(w > 1 && h > 1) || w * h > 2.5e6) return null;
+    const z = new Float32Array(w * h).fill(NaN);
+    for (let t = 0; t < tris.length; t += 9) {
+      const [x0, y0, z0, x1, y1, z1, x2, y2, z2] = tris.slice(t, t + 9);
+      const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
+      if (Math.abs(den) < 1e-9) continue;
+      const ix0 = Math.max(0, Math.floor((Math.min(x0, x1, x2) - minE) / cell)), ix1 = Math.min(w - 1, Math.ceil((Math.max(x0, x1, x2) - minE) / cell));
+      const iy0 = Math.max(0, Math.floor((Math.min(y0, y1, y2) - minN) / cell)), iy1 = Math.min(h - 1, Math.ceil((Math.max(y0, y1, y2) - minN) / cell));
+      for (let iy = iy0; iy <= iy1; iy++) for (let ix = ix0; ix <= ix1; ix++) {
+        const px = minE + (ix + 0.5) * cell, py = minN + (iy + 0.5) * cell;
+        const l0 = ((y1 - y2) * (px - x2) + (x2 - x1) * (py - y2)) / den, l1 = ((y2 - y0) * (px - x2) + (x0 - x2) * (py - y2)) / den, l2 = 1 - l0 - l1;
+        if (l0 < -1e-3 || l1 < -1e-3 || l2 < -1e-3) continue;
+        const zz = l0 * z0 + l1 * z1 + l2 * z2, at = iy * w + ix;
+        if (!(zz <= z[at])) z[at] = zz;                                  // keep the highest surface in each cell
+      }
+    }
+    const eroded = new Float32Array(z);                                  // shave off thin parapets and rails: min over 3x3
+    for (let iy = 0; iy < h; iy++) for (let ix = 0; ix < w; ix++) {
+      const at = iy * w + ix;
+      if (z[at] !== z[at]) continue;
+      let m = z[at];
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+        const jx = ix + dx, jy = iy + dy;
+        if (jx < 0 || jy < 0 || jx >= w || jy >= h) continue;
+        const o = z[jy * w + jx];
+        if (o === o && o < m) m = o;
+      }
+      eroded[at] = m;
+    }
+    return { item, minE, minN, cell, w, h, z: eroded };
+  }
+  // Cars do not need to be exactly on the deck: within DECK_RAMP_M of its edge they blend from the terrain height to the
+  // deck height, so a road that dips under (or slightly beside) the model still climbs onto it as a smooth ramp.
+  const DECK_RAMP_M = 8;
+  function nearestDeckCell(d, px, pn) {
+    const cx = Math.floor((px - d.minE) / d.cell), cy = Math.floor((pn - d.minN) / d.cell), R = Math.ceil(DECK_RAMP_M / d.cell);
+    const at = (ix, iy) => (ix < 0 || iy < 0 || ix >= d.w || iy >= d.h) ? NaN : d.z[iy * d.w + ix];
+    const here = at(cx, cy);
+    if (here === here) return { dist: 0, z: here };
+    let best = null;
+    for (let r = 1; r <= R + 1; r++) {
+      for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) !== r) continue;
+        const zz = at(cx + dx, cy + dy);
+        if (zz !== zz) continue;
+        const dist = Math.hypot(dx, dy) * d.cell;
+        if (!best || dist < best.dist) best = { dist, z: zz };
+      }
+      if (best && r >= best.dist / d.cell) break;
+    }
+    if (!best || best.dist > DECK_RAMP_M) return null;
+    const reach = Math.ceil((best.dist + 1) / d.cell);               // prefer the lowest surface just beyond the nearest cell, so a
+    let low = best.z;                                                // parapet top is not mistaken for the carriageway
+    for (let dy = -reach; dy <= reach; dy++) for (let dx = -reach; dx <= reach; dx++) {
+      const zz = at(cx + dx, cy + dy);
+      if (zz === zz && zz < low && Math.hypot(dx, dy) * d.cell <= best.dist + 1) low = zz;
+    }
+    return { dist: best.dist, z: low };
+  }
+  // -> { z: deck height, w: 0..1 weight of the deck against the terrain } or null when no drivable deck is near
+  function deckBlendAt(px, pn, y) {
+    let best = null;
+    for (const d of trafficDecks) {
+      if (y < d.item.from || y > d.item.to) continue;
+      const pad = DECK_RAMP_M;
+      if (px < d.minE - pad || pn < d.minN - pad || px > d.minE + d.w * d.cell + pad || pn > d.minN + d.h * d.cell + pad) continue;
+      const hit = nearestDeckCell(d, px, pn);
+      if (hit && (!best || hit.dist < best.dist)) best = hit;
+    }
+    if (!best) return null;
+    const sv = 1 - best.dist / DECK_RAMP_M;
+    return { z: best.z, w: best.dist === 0 ? 1 : sv * sv * (3 - 2 * sv), dist: best.dist };
+  }
+  // On-demand check for the console: how well does each bridge road line up with each deck?
+  function deckDiagnostics() {
+    const out = [];
+    for (const d of trafficDecks) {
+      const row = { id: d.item.id, bounds: [d.minE, d.minN, d.minE + d.w * d.cell, d.minN + d.h * d.cell].map(v => Math.round(v)), roads: [] };
+      for (const edge of trafficGraph?.edges || []) {
+        let samples = 0, onDeck = 0, onRamp = 0, offSum = 0;
+        for (let sv = 0; sv <= edge.len; sv += 4) {
+          const p = sampleEdge(edge, sv);
+          if (p.e < d.minE - 20 || p.n < d.minN - 20 || p.e > row.bounds[2] + 20 || p.n > row.bounds[3] + 20) continue;
+          samples++;
+          const hit = nearestDeckCell(d, p.e, p.n);
+          if (hit) { if (hit.dist === 0) onDeck++; else onRamp++; offSum += hit.dist; }
+        }
+        if (samples) row.roads.push({ cls: edge.cls, bridgeFlag: edge.bridge, lengthM: Math.round(edge.len), samples, onDeck, onRamp,
+          meanOffsetM: +(offSum / Math.max(1, onDeck + onRamp)).toFixed(1) });
+      }
+      out.push(row);
+    }
+    return out;
+  }
+  function deckAt(px, pn, y) {
+    for (const d of trafficDecks) {
+      if (y < d.item.from || y > d.item.to) continue;
+      const ix = Math.floor((px - d.minE) / d.cell), iy = Math.floor((pn - d.minN) / d.cell);
+      if (ix < 0 || iy < 0 || ix >= d.w || iy >= d.h) continue;
+      const zz = d.z[iy * d.w + ix];
+      if (zz === zz) return zz;
+    }
+    return null;
+  }
+  function sampleEdge(edge, s) {
+    const c = edge.cum;
+    let lo = 0, hi = c.length - 1;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (c[m] <= s) lo = m; else hi = m; }
+    const t = Math.min(1, Math.max(0, (s - c[lo]) / Math.max(1e-6, c[hi] - c[lo]))), a = edge.pts[lo], b = edge.pts[hi];
+    return { e: a[0] + (b[0] - a[0]) * t, n: a[1] + (b[1] - a[1]) * t, de: b[0] - a[0], dn: b[1] - a[1] };
+  }
+  const edgePos = v => v.dir > 0 ? v.s : v.edge.len - v.s;
+  function spawnVehicle(y, ce, cn, R) {
+    const fleet = trafficFleet(y);
+    if (!fleet.length) return;
+    const cand = []; let total = 0;
+    for (const edge of trafficGraph.edges) {
+      if (!edgeLive(edge, y)) continue;
+      const mid = sampleEdge(edge, edge.len / 2);
+      if (Math.hypot(mid.e - ce, mid.n - cn) > R) continue;
+      cand.push(edge); total += edge.len;
+    }
+    if (!cand.length) return;
+    let r = Math.random() * total, edge = cand[cand.length - 1];
+    for (const c of cand) { r -= c.len; if (r <= 0) { edge = c; break; } }
+    const allowed = fleet.filter(([t]) => edge.cls !== 'track' || VEHICLES[t].animal);
+    if (!allowed.length) return;
+    const type = pickWeighted(allowed), spec = VEHICLES[type];
+    if (vehicles.filter(v => v.type === type).length >= spec.cap) return;
+    const dir = Math.random() < 0.5 ? 1 : -1, s = Math.random() * edge.len;
+    const there = dir > 0 ? s : edge.len - s;
+    if (vehicles.some(v => v.edge === edge && Math.abs(edgePos(v) - there) < 14)) return;
+    const col = spec.palette ? new THREE.Color(pickOne(spec.palette)) : (() => { const t = 0.78 + Math.random() * 0.42; return new THREE.Color(t, t, t); })();
+    const base = spec.speed[0] + Math.random() * (spec.speed[1] - spec.speed[0]) * (edge.cls === 'major' ? 1 : 0.8);
+    vehicles.push({ type, spec, edge, dir, s, v: base, base, lane: edge.cls === 'track' ? 0 : spec.lane, col,
+      bob: Math.random() * 6.28, retire: false, dead: false });
+  }
+  const _tE = new THREE.Euler(0, 0, 0, 'ZYX'), _tQ = new THREE.Quaternion(), _tP = new THREE.Vector3(), _tS = new THREE.Vector3(1, 1, 1), _tM = new THREE.Matrix4();
+  function updateTraffic(tsec) {
+    const y = year(), zoom = map.getZoom();
+    const dt = trafficLast ? Math.min(0.1, Math.max(0, tsec - trafficLast)) : 0;
+    trafficLast = tsec;
+    if (!hf) return;
+    if (!trafficGraph) trafficGraph = buildTrafficGraph();
+    const centre = map.getCenter(), [ce, cn] = frame.toLocal(centre.lng, centre.lat);
+    const cv = map.getCanvas(), R = mPerPx(zoom) * Math.max(cv.clientWidth, cv.clientHeight) * 0.8;
+    const fleetNames = new Set(trafficFleet(y).map(f => f[0]));
+    const target = Math.round(Math.min(18, Math.max(2, R / 60)) * trafficDensity(y));
+    if (tsec >= trafficSpawnAt) {
+      trafficSpawnAt = tsec + 0.35;
+      for (const item of modelItems) {                             // pick up drivable bridge models as they finish loading
+        if (deckChecked.has(item) || !item.instances.length) continue;
+        deckChecked.add(item);
+        if (!isDrivableModel(item)) continue;
+        const deck = buildDeck(item);
+        if (deck) {
+          trafficDecks.push(deck);
+          trafficGraph = buildTrafficGraph(); vehicles.length = 0;       // rebuild so road pieces on the deck are recognised
+          console.info(`Drivable deck built for model ${item.id}: ${deck.w}x${deck.h} cells of ${deck.cell} m, ${deck.z.reduce((n, v) => n + (v === v ? 1 : 0), 0)} covered`);
+        } else console.warn(`Model ${item.id} is drivable but has no upward-facing deck surface to read`);
+      }
+      for (let tries = 0; tries < 3 && vehicles.length < target; tries++) spawnVehicle(y, ce, cn, R);
+    }
+    const counts = {};
+    for (let i = vehicles.length - 1; i >= 0; i--) {
+      const v = vehicles[i];
+      if (!edgeLive(v.edge, y)) { vehicles.splice(i, 1); continue; }
+      if (!fleetNames.has(v.type)) v.retire = true;               // era has moved on: finish this road, then leave
+      let want = v.base;                                          // queue behind a slower vehicle ahead
+      for (const u of vehicles) {
+        if (u === v || u.edge !== v.edge || u.dir !== v.dir || u.s <= v.s) continue;
+        const gap = u.s - v.s - 4;
+        if (gap < 14) want = Math.min(want, gap < 1.5 ? 0 : u.v * Math.min(1, gap / 10));
+      }
+      v.v += (want - v.v) * Math.min(1, dt * 2.2);
+      v.s += v.v * dt;
+      for (let guard = 0; v.s >= v.edge.len && guard < 4; guard++) {   // reached the end of this road piece
+        const node = trafficGraph.nodes[v.dir > 0 ? v.edge.b : v.edge.a], over = v.s - v.edge.len;
+        if (v.retire) { v.dead = true; break; }
+        const l = pickNextLink(node, v, y);
+        if (l) { v.edge = l.edge; v.dir = l.dir; v.s = over; }
+        else { v.dir = -v.dir; v.s = over; }                       // genuine dead end: turn round
+      }
+      if (v.dead) { vehicles.splice(i, 1); continue; }
+      const ss = Math.min(v.edge.len, Math.max(0, edgePos(v))), sm = sampleEdge(v.edge, ss);
+      const tl = Math.hypot(sm.de, sm.dn) || 1, fe = sm.de / tl * v.dir, fn = sm.dn / tl * v.dir;
+      const px = sm.e - fn * v.lane, pn = sm.n + fe * v.lane;      // keep to the left of the direction of travel
+      v.fe = fe; v.fn = fn;
+      if (Math.hypot(px - ce, pn - cn) > R * 2.2) { vehicles.splice(i, 1); continue; }
+      const blendHere = deckBlendAt(px, pn, y);
+      let target, pitch;
+      if (blendHere === null && v.edge.bridge) {                   // flagged bridge with no deck model: straight span between its ends
+        target = v.edge.z0 + (v.edge.z1 - v.edge.z0) * (ss / v.edge.len); pitch = Math.atan2(v.edge.z1 - v.edge.z0, v.edge.len) * v.dir;
+      } else {
+        const ground = (gx, gy) => {
+          const t = heightAt(gx, gy), b = deckBlendAt(gx, gy, y);
+          return b ? t + (b.z - t) * b.w : t;
+        };
+        target = ground(px, pn);
+        pitch = Math.atan2(ground(px + fe * 1.8, pn + fn * 1.8) - ground(px - fe * 1.8, pn - fn * 1.8), 3.6);
+      }
+      const rise = 0.06 + v.v * dt * 1.3;                          // ease on and off decks instead of stepping
+      v.z = v.z === undefined ? target : v.z + Math.max(-rise, Math.min(rise, target - v.z));
+      const z = v.z + 0.05 + (v.spec.animal ? 0.03 * Math.abs(Math.sin(tsec * (1 + v.v) * 2.2 + v.bob)) : 0);
+      _tE.set(0, -pitch, Math.atan2(fn, fe), 'ZYX'); _tQ.setFromEuler(_tE); _tP.set(px, pn, z);
+      _tM.compose(_tP, _tQ, _tS);
+      const mesh = v.spec.mesh, k = counts[v.type] || 0;
+      mesh.setMatrixAt(k, _tM); mesh.setColorAt(k, v.col);
+      counts[v.type] = k + 1;
+    }
+    for (const spec of Object.values(VEHICLES)) {
+      spec.mesh.count = counts[spec.name] || 0;
+      spec.mesh.instanceMatrix.needsUpdate = true;
+      if (spec.mesh.instanceColor) spec.mesh.instanceColor.needsUpdate = true;
+    }
+    const was = trafficVehicleCount;
+    trafficVehicleCount = vehicles.length;
+    if ((was === 0) !== (trafficVehicleCount === 0)) syncAnim();
+  }
+
   const sceneLayer = {
     id: 'scene-3d', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) {
@@ -1899,13 +2802,15 @@ async function start() {
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
       if (tourPinGroup.visible) updateTourPins(zoom);
+      if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
+      trafficGroup.visible = roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM && trafficVehicleCount > 0;
       smokeGroup.visible = smokeOn && buildingModelsVisible && activeSmokeEmitters > 0 && zoom >= TIER.modelMinZoom;
       if (smokeGroup.visible && smokeMaterial) smokeMaterial.uniforms.uSizeScale.value = 1 / Math.max(0.05, mPerPx(zoom));
       const smokeSizeScale = 1 / Math.max(0.05, mPerPx(zoom));
       eventFireSmokeMaterial.uniforms.uSizeScale.value = smokeSizeScale;
       eventMusketSmokeMaterial.uniforms.uSizeScale.value = smokeSizeScale;
       const treeDraw = treeGroup.visible && activeTreeLod >= 0 && treeLodGroups[activeTreeLod].children.length > 0;
-      const drawWorld = treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup].some(g => g.visible && g.children.length);
+      const drawWorld = treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
       if (!drawWorld) { worldDrawn = false; return; }
 
       const r = this.renderer;
@@ -2098,6 +3003,20 @@ async function start() {
     map.triggerRepaint();
   }
 
+  // Snow on roofs: the shared building materials fade towards white on upward-facing surfaces while uSnow rises.
+  let snowTimer = null;
+  function setSnow(on) {
+    const target = on && $('snowVis').checked ? 1 : 0, from = Uni.uSnow.value, started = performance.now(), duration = 1800;
+    clearInterval(snowTimer); snowTimer = null;
+    if (from === target) return;
+    snowTimer = setInterval(() => {
+      const t = Math.min(1, (performance.now() - started) / duration);
+      Uni.uSnow.value = from + (target - from) * t * t * (3 - 2 * t);
+      map.triggerRepaint();
+      if (t >= 1) { clearInterval(snowTimer); snowTimer = null; }
+    }, 33);
+  }
+
   function applySeason(season) {
     currentSeason = resolveSeason(season);
     const w = WATER_SEASONS[currentSeason];
@@ -2110,6 +3029,8 @@ async function start() {
     const line = mixHex(w.water, w.bed, 0.25);
     for (const id of ['base-stream', 'base-river']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', line);
     if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', greenTint);
+    if (map.getLayer(VERGE_LAYER.id)) map.setPaintProperty(VERGE_LAYER.id, 'line-color', vergeColour(currentSeason));
+    setSnow(currentSeason === 'winter');
     if (map.getLayer('base-green')) map.setPaintProperty('base-green', 'fill-color', greenColourFromTint(greenTint));
     if (map.getLayer('road-areas-base')) map.setPaintProperty('road-areas-base', 'fill-color',
       ['case', ROAD_RAIL, '#77736b', ROAD_TRACK, roadPalette.track, ROAD_PATH, roadPalette.path,
@@ -2175,7 +3096,7 @@ async function start() {
 
     // Road and track surfaces are now buffered GeoJSON polygons rendered by MapLibre.
     // Keep the original centreline features only for tree-clearance corridors.
-    const transportFeatures = roads.features.filter(f => transportClass(f.properties || {}));
+    const transportFeatures = [...roads.features.filter(f => !notRail(f)), ...roadCentres.features].filter(f => transportClass(f.properties || {}));
     await tick();
 
     // trees: three prebuilt geometry LODs share exactly the same per-tree instance data.
@@ -2304,7 +3225,7 @@ async function start() {
   const trainsShown = () => trainTrafficOn && trainAnimationNeeded() && map.getZoom() >= TRAIN_MIN_ZOOM;
   function wantedFps() {
     if (document.hidden) return 0;
-    if (waterShown() || lifeShown() || trainsShown()) return Math.min(animTarget, idleCap);
+    if (waterShown() || lifeShown() || trainsShown() || trafficShown()) return Math.min(animTarget, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
     return mistOn && sceneParts.mist ? MIST_FPS : 0;
   }
@@ -2884,6 +3805,29 @@ async function start() {
     if (name === 'window_glow_lamp') return 'glow_lamp';
     return null;
   }
+  // Snow: patch each canonical building material once (after de-duplication, so batching is unaffected). Upward-facing
+  // surfaces (roofs, ledges, flat tops) blend to snow white as uSnow rises; walls and steep slopes stay bare.
+  // The scene uses an identity camera, so the shader's "view space" normal is the scene's z-up normal; abs() keeps this
+  // robust to flat-shaded materials, whose facing can flip.
+  const snowPatched = new WeakSet();
+  function addSnowToMaterial(material) {
+    if (!material || snowPatched.has(material)) return;
+    if (!(material.isMeshStandardMaterial || material.isMeshLambertMaterial || material.isMeshPhongMaterial)) return;
+    if (windowMaterialKind(material)) return;
+    snowPatched.add(material);
+    const previous = material.onBeforeCompile;
+    material.onBeforeCompile = function (shader, renderer) {
+      if (previous) previous.call(this, shader, renderer);
+      shader.uniforms.uSnow = Uni.uSnow;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', '#include <common>\nuniform float uSnow;')
+        .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+          { float snowFacing = smoothstep(0.60, 0.80, abs(normal.z));
+            diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.90, 0.93, 0.97), uSnow * snowFacing * 0.92); }`);
+    };
+    material.customProgramCacheKey = () => 'snow-roofs-v1';
+    material.needsUpdate = true;
+  }
   // -> 'off' | 'lamp' | 'electric' for a glow material, given night mode and the timeline year
   function windowGlowState(kind, enabled) {
     if (!enabled) return 'off';
@@ -3200,6 +4144,7 @@ async function start() {
     }
     const bindings = new Map();
     for (const [key, group] of groups) {
+      addSnowToMaterial(group.material);
       const batch = new THREE.BatchedMesh(
         Math.max(1, group.geometryCount), Math.max(1, group.vertexCount), Math.max(1, group.indexCount), group.material
       );
@@ -4063,7 +5008,7 @@ async function start() {
               const batch = batchBindings.get(entry);
               if (!batch) throw new Error(`No shared batch was allocated for material/layout ${entry.batchKey}`);
               const batchId = batch.addGeometry(entry.geometry);
-              const ref = { batch, batchId, meshMatrix: entry.meshMatrix };
+              const ref = { batch, batchId, meshMatrix: entry.meshMatrix, geometry: entry.geometry };
               item.instances.push(ref);
               batch.userData.itemsByBatchId.set(batchId, item);
               batch.setVisibleAt(batchId, false);
@@ -4133,11 +5078,14 @@ async function start() {
     if (force || s.roads !== slots.roads) {
       const roadFilters = roadAreaFilters(y);
       ROAD_AREA_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, roadFilters[d.filterKey], { validate: false }));
+      setPavementFilters(y);
+      setVergeFilter(y);
     }
     if (force || s.base !== slots.base) {
       const df = dateF(y);
       baseDefs.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, ['all', d.kf, ...df], { validate: false }));
       if (map.getLayer('urban-ground')) map.setFilter('urban-ground', ['all', ['==', ['get', 'kind'], 'urban'], ...df], { validate: false });
+      setBankFilters(y);
       if (map.getLayer('grass-texture')) map.setFilter('grass-texture', ['all', K('green'), ['!', ['in', ['get', 'cls'], ['literal', NO_GRASS_TEXTURE]]], ...df], { validate: false });
     }
     if (force || s.forests !== slots.forests) {
@@ -4148,6 +5096,7 @@ async function start() {
     }
     if (force || s.buildings !== slots.buildings) {
       syncBuildingFootprints(y);
+      setApronFilters(y);
       updateModelVisibility();
     }
     Object.assign(slots, s);
@@ -4174,6 +5123,76 @@ async function start() {
   }
   $('mapOpacity').addEventListener('input', e =>
     histMaps.forEach(m => map.setPaintProperty(m.layerId, 'raster-opacity', parseFloat(e.target.value))));
+
+  // ============================================================ "what changed" highlight
+  // When the year moves, whatever has just appeared flashes gold and whatever has just gone flashes red for a few
+  // seconds: draped overlays for footprints and roads, plus a warm tint on the 3D buildings that have appeared.
+  // A big jump only highlights the last CHANGE_SPAN_MAX years of change before the new year.
+  const CHANGE_SPAN_MAX = 40, CHANGE_MS = 3200;
+  const _flashColour = new THREE.Color();
+  let lastYearSeen = y0, changeTimer = null, changeStart = 0;
+  const flashStarts = new Map(), flashReady = new WeakSet();
+  let flashTimer = null, flashBroken = false;
+  const changeEnvelope = t => (1 - t) ** 1.4 * (0.78 + 0.22 * Math.sin(t * Math.PI * 7));
+  const setChangeOpacity = o => CHANGE_LAYERS.forEach(d => map.getLayer(d.id) &&
+    map.setPaintProperty(d.id, d.type === 'fill' ? 'fill-opacity' : 'line-opacity', o * d.max, { validate: false }));
+  function endChangeHighlight() {
+    clearInterval(changeTimer); changeTimer = null;
+    CHANGE_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', 'none'));
+  }
+  function stepChangeHighlight() {
+    const t = (performance.now() - changeStart) / CHANGE_MS;
+    if (t >= 1) endChangeHighlight(); else setChangeOpacity(changeEnvelope(t));
+  }
+  // A batch gets per-instance colours the first time one is set; make every instance in it white first.
+  function ensureFlashColours(batch) {
+    if (flashReady.has(batch)) return true;
+    if (typeof batch.setColorAt !== 'function') return false;
+    const white = new THREE.Color(1, 1, 1);
+    for (const item of modelItems) for (const ref of item.instances) if (ref.batch === batch) batch.setColorAt(ref.batchId, white);
+    flashReady.add(batch);
+    return true;
+  }
+  function stepFlash() {
+    const now = performance.now();
+    try {
+      for (const [item, start] of flashStarts) {
+        const t = (now - start) / CHANGE_MS, f = t >= 1 ? 0 : changeEnvelope(t);
+        _flashColour.setRGB(1 + 0.85 * f, 1 + 0.5 * f, 1 - 0.25 * f);
+        for (const ref of item.instances) ref.batch.setColorAt(ref.batchId, _flashColour);
+        if (t >= 1) flashStarts.delete(item);
+      }
+    } catch (err) { flashBroken = true; flashStarts.clear(); console.warn('3D change tint disabled:', err); }
+    if (!flashStarts.size) { clearInterval(flashTimer); flashTimer = null; }
+    map.triggerRepaint();
+  }
+  function highlightYearChange() {
+    const y = year(), prev = lastYearSeen;
+    lastYearSeen = y;
+    if (y === prev || !$('changeHighlightVis').checked) return;
+    const eff = Math.abs(y - prev) > CHANGE_SPAN_MAX ? y + Math.sign(prev - y) * CHANGE_SPAN_MAX : prev;
+    const visB = yy => ['all', ['<=', ['get', '_from'], yy], ['>=', ['get', '_to'], yy]];
+    const visR = yy => ['all', ['<=', ['get', '_road_from'], yy], ['>=', ['get', '_road_to'], yy]];
+    const setF = (id, f) => map.getLayer(id) && map.setFilter(id, f, { validate: false });
+    const bNew = ['all', visB(y), ['!', visB(eff)]], bGone = ['all', visB(eff), ['!', visB(y)]];
+    setF('change-new-roads', ['all', visR(y), ['!', visR(eff)]]);
+    setF('change-gone-roads', ['all', visR(eff), ['!', visR(y)]]);
+    setF('change-new-buildings', bNew); setF('change-new-buildings-line', bNew);
+    setF('change-gone-buildings', bGone); setF('change-gone-buildings-line', bGone);
+    CHANGE_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', 'visible'));
+    changeStart = performance.now();
+    setChangeOpacity(1);
+    if (!changeTimer) changeTimer = setInterval(stepChangeHighlight, 40);
+    if (flashBroken) return;
+    for (const item of modelItems) {                                  // 3D buildings that have appeared (and are already loaded)
+      if (!item.instances?.length) continue;
+      const now = item.from <= y && y <= item.to, was = item.from <= eff && eff <= item.to;
+      if (!now || was) continue;
+      if (item.instances.every(ref => ensureFlashColours(ref.batch))) flashStarts.set(item, performance.now());
+      else { flashBroken = true; break; }
+    }
+    if (flashStarts.size && !flashTimer) flashTimer = setInterval(stepFlash, 40);
+  }
 
   // ============================================================ annual year slider
   // While scrubbing, apply the current year at a capped cadence. This keeps the map visibly
@@ -4211,6 +5230,7 @@ async function start() {
     // Model candidates are scanned only when a building visibility boundary is crossed.
     // Camera movement has its own moveend hook, so ordinary years do not rescan all models.
     if (buildingsChanged) ensureModels();
+    highlightYearChange();
     map.triggerRepaint();
     lastApplyMs = performance.now() - t0;
   }
@@ -4286,7 +5306,7 @@ async function start() {
   $('bldVis').addEventListener('change', e => {
     buildingModelsVisible = e.target.checked;
     const v = buildingModelsVisible ? 'visible' : 'none';
-    ['master-footprints'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+    ['master-footprints', ...APRON_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
     updateLampLightVisibility();
     syncAnim();
     map.triggerRepaint();
@@ -4317,10 +5337,15 @@ async function start() {
   $('roadAreasVis').addEventListener('change', () => {
     const v = $('roadAreasVis').checked ? 'visible' : 'none';
     ROAD_AREA_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', v));
+    [VERGE_LAYER.id, ...PAVEMENT_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
   });
   $('urbanGroundVis').addEventListener('change', e => {
     if (map.getLayer('urban-ground')) map.setLayoutProperty('urban-ground', 'visibility', e.target.checked ? 'visible' : 'none');
   });
+  $('bankVis').addEventListener('change', e => BANK_LAYERS.forEach(d =>
+    map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', e.target.checked ? 'visible' : 'none')));
+  $('roadTrafficVis').addEventListener('change', e => { roadTrafficOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
+  $('snowVis').addEventListener('change', () => setSnow(currentSeason === 'winter'));
   $('railModelsVis').addEventListener('change', e => {
     railwayModelsOn = e.target.checked;
     updateRailwayVisibility();
@@ -5863,7 +6888,7 @@ async function start() {
       (forests.features.length
         ? `${forests.features.length} forests` + (stats.built ? ` (${stats.trees.toLocaleString()} trees${stats.thin < 1 ? ', thinned' : ''}). ` : '. ')
         : 'No forest polygons loaded. ') +
-      `${roadAreas.features.length} buffered road/rail polygons from ${roads.features.length} centrelines. ` +
+      `${roadAreas.features.length} buffered road/rail polygons, ${roadCentres.features.length} road centrelines (${ROAD_LINES_FROM_AREAS ? 'traced from the polygons' : 'from roads.geojson'}). ` +
       (railwayCandidates.length ? `${railwayCandidates.length} railway mesh features (${railwayItems.length} loaded${railwayModelsPending ? `, ${railwayModelsPending} loading` : ''}${railwayFailures.length ? `, ${railwayFailures.length} failed` : ''}). ` : 'No railway mesh features in railway_models.geojson. ') +
       (roadBridgeCandidates.length ? `${roadBridgeCandidates.length} road bridge meshes (${roadBridgeItems.length} loaded${roadBridgeModelsPending ? `, ${roadBridgeModelsPending} loading` : ''}${roadBridgeFailures.length ? `, ${roadBridgeFailures.length} failed` : ''}). ` : 'No road bridge mesh features in road_bridge_models.geojson. ') +
       `${trainRailSegments.length} rail route segments; ${movingTrainCount()} moving, ${dwellingTrainCount()} at a station and ${parkedTrainCount()} parked train(s). ` +
@@ -5999,6 +7024,12 @@ setInterval(() => {
     get roadBridgeModelCandidates() { return roadBridgeCandidates.length; },
     get roadBridgeModelFailures() { return roadBridgeFailures.slice(); },
     get roadBridgeModelsShown() { return roadBridgeModelsShown; },
+    get trafficInfo() {
+      return { graphBuilt: !!trafficGraph, nodes: trafficGraph?.nodes.length ?? 0, edges: trafficGraph?.edges.length ?? 0,
+        bridgeEdges: trafficGraph?.edges.filter(e => e.bridge || e.deck).length ?? 0, vehicles: vehicles.length, modelsChecked: deckChecked.size,
+        decks: trafficDecks.map(d => ({ id: d.item.id, cells: `${d.w}x${d.h}`, from: d.item.from, to: d.item.to })),
+        deckAlignment: trafficGraph ? deckDiagnostics() : [] };
+    },
     get roadBridgeModelsPending() { return roadBridgeModelsPending; },
     get roadBridgeModelsVisible() { return roadBridgeRoot.visible; },
     get trainTrafficEnabled() { return trainTrafficOn; },
