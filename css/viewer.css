@@ -224,7 +224,7 @@ html[data-tour] #comparisonViewer { display: none !important; }
 #yearSlider::-moz-range-track { height: 4px; background: var(--brass-lo); border-radius: 0; }
 #yearSlider::-webkit-slider-thumb { width: 26px; height: 26px; margin-top: -11px; border-radius: 2px; transform: rotate(45deg); background: var(--heather); border: 2px solid var(--brass); box-shadow: 0 0 0 3px var(--slate); }
 #yearSlider::-moz-range-thumb { width: 22px; height: 22px; border-radius: 2px; background: var(--heather); border: 2px solid var(--brass); }
-#side { top: 166px; max-height: calc(100% - 176px); }
+#side { top: 150px; max-height: calc(100% - 160px); }
 .panel-toggle { color: var(--brass); font: 400 22px var(--display); }
 .panel-toggle:hover { background: rgba(207,168,80,.1); }
 #panel .opts label, #panel label.row, #panel label { font-size: 18px; }
@@ -267,5 +267,5 @@ html[data-tour] #comparisonViewer { display: none !important; }
 #yearSlider:focus-visible, .panel-toggle:focus-visible, #playTimeline:focus-visible { outline: 3px solid var(--heather-hi); outline-offset: 2px; }
 @media (max-width: 600px) {
   #timelineBar { padding: 8px 14px 2px; } #year { font-size: 40px; } #era { font-size: 18px; }
-  #tlTicks i:nth-child(even)::after { display: none; } #side { top: 150px; max-height: calc(100% - 158px); }
+  #tlTicks i:nth-child(even)::after { display: none; } #side { top: 134px; max-height: calc(100% - 142px); }
 }
