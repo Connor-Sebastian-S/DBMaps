@@ -4,7 +4,7 @@ import { areaBounds, padBounds, inBounds, centroid, generateTrees, localiseTrees
          buildTreeMeshes, buildWater, makeWaterTest, makeCorridors, transportClass,
          planMist, riverPaths, planBoats, boatState, buildBirdMesh, planBirds, tolerantHeight,
          makeFrame, Heightfield, terrariumM, mercX, mercY,
-         geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from '../viewer_utils.js';
+         geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from './viewer_utils.js';
 
 // ============================================================ settings
 const AREA_CENTRE = [-3.5806115,56.562696];
