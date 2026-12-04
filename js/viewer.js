@@ -1784,6 +1784,8 @@ async function start() {
   const borderRoot = new THREE.Group();
   const eventRoot = new THREE.Group();              // lazily loaded, phase-driven historical event objects
   const trainGroup = new THREE.Group();
+  const farmLifeRoot = new THREE.Group();                 // livestock, workers and machinery on dated farm fields
+  farmLifeRoot.name = 'farm-life';
   const tourPinGroup = new THREE.Group();                 // guided-tour location poles (tour mode only)
   tourPinGroup.name = 'tour-pins';
   smokeGroup.name = 'chimney-smoke';
@@ -1833,7 +1835,7 @@ async function start() {
 
   const modelRoot = new THREE.Group();                // all GLB buildings: one draw pass with the rest of the 3D content
   modelRoot.matrixWorldAutoUpdate = false;            // static root; each BatchedMesh instance matrix is baked once
-  localScene.add(waterGroup, treeGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup);
+  localScene.add(waterGroup, treeGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup);
 
   let hf = null;                                    // Heightfield (set once loaded)
   let heightAt = () => 0;                           // (east, north) in metres -> ground height
@@ -1860,8 +1862,417 @@ async function start() {
     })();
     return terrainReadyPromise;
   }
-  const stats = { trees: 0, treeChunks: 0, treeCandidates: 0, thin: 1, waterTris: 0, mistPuffs: 0, boats: 0, birds: 0, built: false };
+  const stats = { trees: 0, treeChunks: 0, treeCandidates: 0, thin: 1, waterTris: 0, mistPuffs: 0, boats: 0, birds: 0,
+    farmAnimals: 0, farmWorkers: 0, farmTractors: 0, built: false };
 
+  // ============================================================ historical farm life
+  // Date- and season-sensitive livestock, hand labour and machinery for dated base.geojson field polygons.
+  // Actors are reusable low-poly GLBs; all movement is procedural so no skeletal animation is required.
+  const FARM_LIFE_MIN_ZOOM = Math.max(13.75, TIER.lifeMinZoom - 0.5);
+  const FARM_LIFE_ASSET_DIR = './models/farm/';
+  const FARM_MEDIEVAL_FROM = 1200;
+  const FARM_SHEEP_EXPANSION_FROM = 1750;  // large-scale sheep farming grows during the later 18th century
+  const FARM_MODERN_CATTLE_FROM = 1800;    // visual change of stock type, not a claimed breed introduction
+  const FARM_SCYTHE_FROM = 1800;            // scythe use becomes prominent in 19th-century harvest work
+  const FARM_SICKLE_TO = 1850;              // gradual overlap with scythe and machinery
+  const FARM_REAPER_FROM = 1850;            // gradual adoption after Bell's 1826-28 invention
+  const FARM_REAPER_TO = 1935;
+  const FARM_EARLY_TRACTOR_FROM = 1919;     // early tractors appear after WWI, initially uncommon
+  const FARM_COMMON_TRACTOR_FROM = 1945;   // widespread post-war mechanisation
+  const FARM_HORSE_WORK_TO = 1958;          // working horses become uncommon by the late 1950s
+  const FARM_MANUAL_WORK_TO = 1945;
+  let farmLifeOn = true, farmLifeBuilt = false, farmLifeLastUpdate = 0, farmLifeActiveCount = 0;
+  const farmLifeActors = [];
+  const farmTemplates = {};
+  const farmLifeDiagnostics = { status: 'pending', fields: 0, polygons: 0, usablePolygons: 0,
+    cropCounts: {}, pastureFields: 0, fallowFields: 0, hayFields: 0,
+    animals: 0, cattle: 0, sheep: 0, horses: 0, workers: 0, oxTeams: 0, horsePloughs: 0,
+    horseReapers: 0, tractors: 0, visibleActors: 0, minimumZoom: FARM_LIFE_MIN_ZOOM, assetError: null };
+  const farmHash = text => {
+    let h = 2166136261 >>> 0;
+    for (let i = 0; i < String(text).length; i++) h = Math.imul(h ^ String(text).charCodeAt(i), 16777619) >>> 0;
+    return h >>> 0;
+  };
+  const farmClamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const farmDist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  function farmRingArea(ring) {
+    let a = 0;
+    for (let i = 0; i < ring.length - 1; i++) a += ring[i][0] * ring[i + 1][1] - ring[i + 1][0] * ring[i][1];
+    return Math.abs(a) * 0.5;
+  }
+  function farmPointInRing(point, ring) {
+    let inside = false;
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const xi = ring[i][0], yi = ring[i][1], xj = ring[j][0], yj = ring[j][1];
+      if (((yi > point.y) !== (yj > point.y)) && point.x < (xj - xi) * (point.y - yi) / ((yj - yi) || 1e-12) + xi) inside = !inside;
+    }
+    return inside;
+  }
+  function farmContains(poly, point) {
+    return farmPointInRing(point, poly.rings[0]) && !poly.rings.slice(1).some(r => farmPointInRing(point, r));
+  }
+  function farmFeaturePolygons(feature) {
+    const g = feature.geometry;
+    const raw = g?.type === 'Polygon' ? [g.coordinates] : g?.type === 'MultiPolygon' ? g.coordinates : [];
+    return raw.map(poly => {
+      const rings = poly.map(r => r.map(c => frame.toLocal(Number(c[0]), Number(c[1]))));
+      const outer = rings[0] || [];
+      if (outer.length < 4) return null;
+      const xs = outer.map(p => p[0]), ys = outer.map(p => p[1]);
+      const area = farmRingArea(outer) - rings.slice(1).reduce((s, r) => s + farmRingArea(r), 0);
+      const sample = outer.filter((_, i) => i % Math.max(1, Math.floor(outer.length / 8)) === 0);
+      const meanZ = sample.reduce((s, p) => s + heightAt(p[0], p[1]), 0) / Math.max(1, sample.length);
+      return { rings, area, meanZ, minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+    }).filter(p => p && p.area > 80);
+  }
+  function farmRandomPoint(poly, rng) {
+    for (let i = 0; i < 120; i++) {
+      const p = { x: poly.minX + rng() * (poly.maxX - poly.minX), y: poly.minY + rng() * (poly.maxY - poly.minY) };
+      if (farmContains(poly, p)) return p;
+    }
+    const ring = poly.rings[0];
+    const p = { x: ring.slice(0, -1).reduce((s, q) => s + q[0], 0) / (ring.length - 1),
+      y: ring.slice(0, -1).reduce((s, q) => s + q[1], 0) / (ring.length - 1) };
+    return farmContains(poly, p) ? p : null;
+  }
+  function farmActor(template, name, position, heading = 0, scale = 1) {
+    const root = new THREE.Group();
+    root.name = name;
+    const basis = new THREE.Group();
+    basis.rotation.x = Math.PI / 2; // GLB Y-up / -Z-forward -> map-local Z-up / +Y-north
+    const clone = template.clone(true);
+    clone.scale.setScalar(scale);
+    clone.traverse(node => { if (node.isMesh) { node.castShadow = false; node.receiveShadow = false; } });
+    basis.add(clone); root.add(basis);
+    root.position.set(position.x, position.y, heightAt(position.x, position.y) + 0.035);
+    root.rotation.z = heading;
+    farmLifeRoot.add(root);
+    return { root, basis, model: clone };
+  }
+  const farmHeading = (dx, dy) => Math.atan2(dy, dx) - Math.PI / 2;
+  function farmDateWindow(props, fromYear, toYear = 99999) {
+    const from = Math.max(Number(props._from ?? -99999), fromYear ?? -99999);
+    const to = Math.min(Number(props._to ?? 99999), toYear ?? 99999);
+    return { from, to, valid: from <= to };
+  }
+  function farmAddAnimal(template, kind, poly, props, rng, index, seasons, fromYear = FARM_MEDIEVAL_FROM, toYear = 99999, scale = 1, crop = 'pasture') {
+    const window = farmDateWindow(props, fromYear, toYear);
+    if (!window.valid) return false;
+    const pos = farmRandomPoint(poly, rng);
+    if (!pos) return false;
+    const fieldId = props.id ?? props.name ?? 'field';
+    const a = farmActor(template, `farm-${kind}-${fieldId}-${index}`, pos, rng() * Math.PI * 2, scale);
+    const headName = kind === 'sheep' ? 'SheepHeadPivot' : kind === 'horse' ? 'HorseHeadPivot' : 'CowHeadPivot';
+    const head = a.model.getObjectByName(headName);
+    const tail = kind === 'horse' ? a.model.getObjectByName('HorseTailPivot') : null;
+    farmLifeActors.push({ ...a, kind, fieldId: String(fieldId), crop, poly, position: pos,
+      target: farmRandomPoint(poly, rng) || pos, speed: kind === 'horse' ? 0.42 + rng() * 0.18 : kind === 'cow' ? 0.26 + rng() * 0.16 : 0.20 + rng() * 0.14,
+      rng, phase: rng() * Math.PI * 2, head, tail, seasons, from: window.from, to: window.to, wanderTimer: 0, grazing: rng() });
+    return true;
+  }
+  function farmBuildTractorPath(poly, dirIndex, spacing = 8.5) {
+    const dirs = [
+      [1, 0], [2 / Math.sqrt(5), 1 / Math.sqrt(5)], [Math.SQRT1_2, Math.SQRT1_2],
+      [1 / Math.sqrt(5), 2 / Math.sqrt(5)], [0, 1], [-1 / Math.sqrt(5), 2 / Math.sqrt(5)],
+      [-Math.SQRT1_2, Math.SQRT1_2], [-2 / Math.sqrt(5), 1 / Math.sqrt(5)]
+    ];
+    const u = dirs[dirIndex] || dirs[0], v = [-u[1], u[0]], ring = poly.rings[0].slice(0, -1);
+    const along = ring.map(p => p[0] * u[0] + p[1] * u[1]);
+    const across = ring.map(p => p[0] * v[0] + p[1] * v[1]);
+    const minU = Math.min(...along), maxU = Math.max(...along), minV = Math.min(...across), maxV = Math.max(...across);
+    const rows = [], step = 2.2;
+    for (let lane = 0, q = minV + 2.5; q < maxV - 1.5 && lane < 120; q += spacing, lane++) {
+      let run = [], best = [];
+      for (let d = minU + 1.5; d <= maxU - 1.5; d += step) {
+        const p = { x: u[0] * d + v[0] * q, y: u[1] * d + v[1] * q };
+        if (farmContains(poly, p)) run.push(p);
+        else { if (run.length > best.length) best = run; run = []; }
+      }
+      if (run.length > best.length) best = run;
+      if (best.length >= 6) rows.push(best);
+    }
+    if (rows.length < 2) return [];
+    const path = [];
+    rows.forEach((row, i) => {
+      const ordered = i % 2 ? row.slice().reverse() : row.slice();
+      if (path.length && ordered.length) {
+        const a = path[path.length - 1], b = ordered[0], gap = farmDist(a, b), n = Math.max(1, Math.ceil(gap / 2));
+        for (let k = 1; k < n; k++) path.push({ x: a.x + (b.x - a.x) * k / n, y: a.y + (b.y - a.y) * k / n });
+      }
+      ordered.forEach(p => path.push(p));
+    });
+    return path;
+  }
+  function farmPathLengths(path) {
+    const lengths = [0];
+    for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + farmDist(path[i - 1], path[i]));
+    return lengths;
+  }
+  function farmAddFieldMachine(template, kind, poly, props, rng, dirIndex, fromYear, toYear, seasons, speed, scale = 1) {
+    const window = farmDateWindow(props, fromYear, toYear);
+    if (!window.valid) return false;
+    const path = farmBuildTractorPath(poly, dirIndex, kind === 'tractor' ? 8.5 : 10.5);
+    if (path.length < 12) return false;
+    const lengths = farmPathLengths(path), total = lengths[lengths.length - 1];
+    if (total < 35) return false;
+    const a = farmActor(template, `farm-${kind}-${props.id ?? 'field'}`, path[0], 0, scale);
+    const wheels = ['WheelFrontLeft', 'WheelFrontRight', 'WheelRearLeft', 'WheelRearRight']
+      .map(n => a.model.getObjectByName(n)).filter(Boolean);
+    farmLifeActors.push({ ...a, kind, poly, path, lengths, total, progress: rng() * total, speed,
+      fieldId: String(props.id ?? props.name ?? 'field'), crop: props._field_crop || 'arable', wheels,
+      wheelRadius: 0.46, from: window.from, to: window.to, seasons, rng, phase: rng() * Math.PI * 2 });
+    return true;
+  }
+  function farmAddWorker(template, activity, poly, props, rng, index, fromYear, toYear, seasons, armName, scale = 1) {
+    const window = farmDateWindow(props, fromYear, toYear);
+    if (!window.valid) return false;
+    const pos = farmRandomPoint(poly, rng);
+    if (!pos) return false;
+    const fieldId = props.id ?? props.name ?? 'field';
+    const a = farmActor(template, `farm-worker-${activity}-${fieldId}-${index}`, pos, rng() * Math.PI * 2, scale);
+    farmLifeActors.push({ ...a, kind: 'worker', activity, fieldId: String(fieldId), crop: props._field_crop || 'arable',
+      arm: armName ? a.model.getObjectByName(armName) : null, phase: rng() * Math.PI * 2,
+      from: window.from, to: window.to, seasons });
+    return true;
+  }
+  function farmUpdateAnimal(a, dt, tsec) {
+    const here = a.position, target = a.target;
+    if (!target || farmDist(here, target) < 1.0 || a.wanderTimer <= 0) {
+      a.target = farmRandomPoint(a.poly, a.rng) || here;
+      a.wanderTimer = 4 + a.rng() * 12;
+    }
+    a.wanderTimer -= dt;
+    const dx = a.target.x - here.x, dy = a.target.y - here.y, d = Math.hypot(dx, dy);
+    if (d > 0.08) {
+      const step = Math.min(d, a.speed * dt), nx = here.x + dx / d * step, ny = here.y + dy / d * step;
+      const next = { x: nx, y: ny };
+      if (farmContains(a.poly, next)) { here.x = nx; here.y = ny; a.root.rotation.z = farmHeading(dx, dy); }
+      else a.wanderTimer = 0;
+    }
+    a.root.position.set(here.x, here.y, heightAt(here.x, here.y) + 0.035);
+    if (a.head) {
+      const grazing = Math.sin(tsec * 0.23 + a.phase) > 0.45 ? 1 : 0;
+      a.head.rotation.x = (a.kind === 'horse' ? 0.035 : grazing ? 0.26 : 0.035) + 0.035 * Math.sin(tsec * 0.8 + a.phase);
+    }
+    if (a.tail) a.tail.rotation.x = 0.12 * Math.sin(tsec * 1.2 + a.phase);
+  }
+  function farmUpdateMachine(a, dt) {
+    if (!a.total || a.path.length < 2) return;
+    a.progress = (a.progress + a.speed * dt) % a.total;
+    let i = 1;
+    while (i < a.lengths.length - 1 && a.lengths[i] < a.progress) i++;
+    const p0 = a.path[i - 1], p1 = a.path[i], span = Math.max(1e-6, a.lengths[i] - a.lengths[i - 1]);
+    const t = (a.progress - a.lengths[i - 1]) / span;
+    const x = p0.x + (p1.x - p0.x) * t, y = p0.y + (p1.y - p0.y) * t;
+    const dx = p1.x - p0.x, dy = p1.y - p0.y;
+    a.root.position.set(x, y, heightAt(x, y) + 0.035);
+    a.root.rotation.z = farmHeading(dx, dy);
+    if (a.wheels?.length) {
+      const roll = a.progress / a.wheelRadius;
+      a.wheels.forEach(w => { w.rotation.x = roll; });
+    }
+  }
+  function updateFarmLifeVisibility() {
+    if (!farmLifeBuilt) return;
+    const y = year(), season = currentSeason;
+    farmLifeActiveCount = 0;
+    for (const a of farmLifeActors) {
+      const visible = a.from <= y && y <= a.to && (!a.seasons || a.seasons.includes(season));
+      a.root.visible = visible;
+      if (visible) farmLifeActiveCount++;
+    }
+    farmLifeDiagnostics.visibleActors = farmLifeActiveCount;
+    farmLifeDiagnostics.currentYear = y;
+    farmLifeDiagnostics.currentSeason = season;
+    syncAnim();
+    map.triggerRepaint();
+  }
+  function updateFarmLife(tsec) {
+    const dt = farmLifeLastUpdate ? Math.min(0.18, Math.max(0, tsec - farmLifeLastUpdate)) : 0;
+    farmLifeLastUpdate = tsec;
+    for (const a of farmLifeActors) {
+      if (!a.root.visible) continue;
+      if (a.kind === 'cow' || a.kind === 'sheep' || a.kind === 'horse') farmUpdateAnimal(a, dt, tsec);
+      else if (a.kind === 'worker') {
+        if (a.arm) {
+          const f = tsec * (a.activity === 'sickle' ? 1.25 : a.activity === 'sower' ? 1.05 : 1.55) + a.phase;
+          a.arm.rotation.y = (a.activity === 'picker' ? 0.18 : a.activity === 'sower' ? 0.24 : 0.36) * Math.sin(f);
+        }
+      } else if (['oxPlough', 'horsePlough', 'horseReaper', 'tractor'].includes(a.kind)) farmUpdateMachine(a, dt);
+    }
+  }
+  async function buildFarmLife() {
+    if (farmLifeBuilt) return;
+    farmLifeDiagnostics.fields = fieldFeatures.length;
+    if (!fieldFeatures.length) {
+      farmLifeDiagnostics.status = 'no-fields'; farmLifeBuilt = true;
+      console.info('Farm life: no Polygon/MultiPolygon features with kind=fields were found in base.geojson.');
+      return;
+    }
+    statusEl.textContent = 'Adding historical farm animals, workers and machinery…';
+    try {
+      const [{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
+        import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'),
+        import('three/addons/libs/meshopt_decoder.module.js')
+      ]);
+      const loader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_PATH)).setMeshoptDecoder(MeshoptDecoder);
+      const files = {
+        cow: 'cow.glb', nativeCattle: 'highland_cow.glb', sheep: 'sheep.glb', horse: 'horse.glb',
+        scythe: 'farm_worker_scythe.glb', hay: 'farm_worker_hay.glb', picker: 'farm_worker_picker.glb',
+        sickle: 'farm_worker_sickle.glb', sower: 'farm_worker_sower.glb', hayEarly: 'farm_worker_hay_early.glb',
+        oxPlough: 'ox_plough_team.glb', horsePlough: 'horse_plough_team.glb', horseReaper: 'horse_reaper.glb',
+        earlyTractor: 'tractor_early.glb', tractor: 'tractor.glb'
+      };
+      await Promise.all(Object.entries(files).map(async ([key, file]) => {
+        const gltf = await loader.loadAsync(absUrl(FARM_LIFE_ASSET_DIR + file));
+        farmTemplates[key] = gltf.scene;
+      }));
+    } catch (err) {
+      farmLifeDiagnostics.status = 'asset-error'; farmLifeDiagnostics.assetError = String(err?.message || err);
+      farmLifeBuilt = true;
+      console.warn('Farm-life models could not be loaded; check the complete models/farm/ asset set:', err);
+      return;
+    }
+
+    const MAX_CATTLE = 50, MAX_SHEEP = 120, MAX_HORSES = 28, MAX_WORKERS = 48, MAX_MACHINES = 18;
+    let cattleCount = 0, sheepCount = 0, horseCount = 0, workerCount = 0;
+    let oxCount = 0, horsePloughCount = 0, reaperCount = 0, tractorCount = 0;
+    for (const feature of fieldFeatures) {
+      const props = feature.properties || {}, crop = props._field_crop || 'pasture';
+      farmLifeDiagnostics.cropCounts[crop] = (farmLifeDiagnostics.cropCounts[crop] || 0) + 1;
+      if (crop === 'pasture') farmLifeDiagnostics.pastureFields++;
+      if (crop === 'fallow') farmLifeDiagnostics.fallowFields++;
+      if (crop === 'hay') farmLifeDiagnostics.hayFields++;
+      const parts = farmFeaturePolygons(feature);
+      farmLifeDiagnostics.polygons += parts.length;
+      for (let partIndex = 0; partIndex < parts.length; partIndex++) {
+        const poly = parts[partIndex], area = poly.area;
+        if (area < 1400) continue;
+        farmLifeDiagnostics.usablePolygons++;
+        const fieldId = props.id ?? props.name ?? 'field';
+        const rng = mulberry32(farmHash(`${fieldId}:${partIndex}:farm-life-v3`));
+        const livestock = String(props.livestock ?? '').trim().toLowerCase();
+        const livestockSpecified = livestock !== '';
+        const livestockNone = ['none', 'no', 'false', '0', 'absent'].includes(livestock);
+        const livestockTokens = livestock.split(/[,+/]|\band\b/).map(s => s.trim()).filter(Boolean);
+        const mixed = ['mixed', 'both', 'cattle and sheep', 'sheep and cattle'].includes(livestock) || (livestockTokens.includes('cattle') && livestockTokens.includes('sheep'));
+        const wantsCattle = !livestockNone && (mixed || livestockTokens.some(v => ['cattle', 'cow', 'cows'].includes(v))
+          || (!livestockSpecified && ['pasture', 'hay'].includes(crop)));
+        const wantsSheep = !livestockNone && (mixed || livestockTokens.includes('sheep') || livestock === 'sheep only'
+          || (!livestockSpecified && ['pasture', 'fallow'].includes(crop)));
+        const wantsHorse = !livestockNone && (livestockTokens.some(v => ['horse', 'horses'].includes(v))
+          || (!livestockSpecified && crop === 'pasture' && rng() < 0.30));
+
+        // Cattle are present throughout the period. The shaggy native-cattle model is a visual proxy for earlier stock;
+        // later fields use the lighter-coated general cattle model. This is not a precise breed reconstruction.
+        if (wantsCattle && cattleCount < MAX_CATTLE && area > 1800) {
+          const earlyN = Math.min(2, Math.max(1, Math.floor(area / 11500)));
+          for (let i = 0; i < earlyN && cattleCount < MAX_CATTLE; i++) {
+            if (farmAddAnimal(farmTemplates.nativeCattle, 'cow', poly, props, rng, `early-${partIndex}-${i}`,
+              (crop === 'hay' ? ['spring', 'autumn'] : ['spring', 'summer', 'autumn']), FARM_MEDIEVAL_FROM, FARM_MODERN_CATTLE_FROM - 1, 0.92, crop)) cattleCount++;
+          }
+          const laterN = Math.min(3, Math.max(1, Math.floor(area / 7000)));
+          for (let i = 0; i < laterN && cattleCount < MAX_CATTLE; i++) {
+            if (farmAddAnimal(farmTemplates.cow, 'cow', poly, props, rng, `later-${partIndex}-${i}`,
+              (crop === 'hay' ? ['spring', 'autumn'] : ['spring', 'summer', 'autumn']), FARM_MODERN_CATTLE_FROM, 99999, 1, crop)) cattleCount++;
+          }
+        }
+        // Sheep exist well before the Improvement period; only flock density rises after c.1750.
+        if (wantsSheep && sheepCount < MAX_SHEEP && area > 1800) {
+          const earlyN = Math.min(2, Math.max(1, Math.floor(area / 13000)));
+          for (let i = 0; i < earlyN && sheepCount < MAX_SHEEP; i++) {
+            if (farmAddAnimal(farmTemplates.sheep, 'sheep', poly, props, rng, `early-${partIndex}-${i}`,
+              ['spring', 'summer', 'autumn', 'winter'], FARM_MEDIEVAL_FROM, FARM_SHEEP_EXPANSION_FROM - 1, 0.88, crop)) sheepCount++;
+          }
+          const laterN = Math.min(6, Math.max(2, Math.floor(area / 4200)));
+          for (let i = 0; i < laterN && sheepCount < MAX_SHEEP; i++) {
+            const lamb = i === 0 && rng() < 0.16;
+            if (farmAddAnimal(farmTemplates.sheep, 'sheep', poly, props, rng, `later-${partIndex}-${i}`,
+              ['spring', 'summer', 'autumn', 'winter'], FARM_SHEEP_EXPANSION_FROM, 99999, lamb ? 0.66 : 1, crop)) sheepCount++;
+          }
+        }
+        // Horses are uncommon grazing animals in the model; most working horses appear attached to ploughs/reapers.
+        if (wantsHorse && horseCount < MAX_HORSES && area > 2800) {
+          if (farmAddAnimal(farmTemplates.horse, 'horse', poly, props, rng, `pasture-${partIndex}`,
+            ['spring', 'summer', 'autumn'], FARM_MEDIEVAL_FROM, FARM_HORSE_WORK_TO, 0.94, crop)) horseCount++;
+        }
+
+        const arable = ['plough', 'barley', 'oats', 'potatoes', 'roots'].includes(crop);
+        const cereals = ['barley', 'oats'].includes(crop);
+        const rootCrop = ['potatoes', 'roots'].includes(crop);
+        const largeEnoughForWork = area > 1800;
+        const rowDir = Number(props._field_dir) || 0;
+
+        // Medieval and pre-improvement labour: broadcast sowing and sickle reaping.
+        if (arable && cereals && largeEnoughForWork && workerCount < MAX_WORKERS && rng() < 0.72) {
+          if (farmAddWorker(farmTemplates.sower, 'sower', poly, props, rng, partIndex,
+            FARM_MEDIEVAL_FROM, 1900, ['spring'], 'SowingArmPivot', 0.98)) workerCount++;
+        }
+        if (cereals && largeEnoughForWork && workerCount < MAX_WORKERS && rng() < 0.78) {
+          if (farmAddWorker(farmTemplates.sickle, 'sickle', poly, props, rng, partIndex,
+            FARM_MEDIEVAL_FROM, FARM_SICKLE_TO, ['summer', 'autumn'], 'SickleArmPivot', 0.98)) workerCount++;
+        }
+        // Hay is cut and turned by hand over many centuries; the fork/rake worker is a simple visual proxy.
+        if (crop === 'hay' && largeEnoughForWork && workerCount < MAX_WORKERS && rng() < 0.78) {
+          // A hooded/tunic-clad hay gatherer for medieval and early-modern scenes; later worker clothing changes.
+          if (farmAddWorker(farmTemplates.hayEarly, 'hay', poly, props, rng, `early-${partIndex}`,
+            FARM_MEDIEVAL_FROM, 1749, ['summer'], 'EarlyHayForkPivot', 0.98)) workerCount++;
+          if (farmAddWorker(farmTemplates.hay, 'hay', poly, props, rng, `later-${partIndex}`,
+            1750, FARM_MANUAL_WORK_TO, ['summer'], 'HayToolPivot', 0.98)) workerCount++;
+        }
+        // Scythe work grows in the 19th century and overlaps gradually with sickles and reapers.
+        if ((crop === 'hay' || cereals) && largeEnoughForWork && workerCount < MAX_WORKERS && rng() < 0.52) {
+          if (farmAddWorker(farmTemplates.scythe, 'scythe', poly, props, rng, partIndex,
+            FARM_SCYTHE_FROM, 1910, crop === 'hay' ? ['summer'] : ['summer', 'autumn'], 'ScytheArmPivot', 0.98)) workerCount++;
+        }
+        // Hand lifting/picking of potatoes and roots becomes relevant in the later 18th century onward.
+        if (rootCrop && largeEnoughForWork && workerCount < MAX_WORKERS && rng() < 0.78) {
+          if (farmAddWorker(farmTemplates.picker, 'picker', poly, props, rng, partIndex,
+            1750, 1945, ['autumn'], 'PickingArmPivot', 1)) workerCount++;
+        }
+
+        // Ploughing progression: ox team -> horse-drawn swing plough -> tractor.
+        if (arable && area > 5200 && oxCount < MAX_MACHINES && rng() < 0.70) {
+          if (farmAddFieldMachine(farmTemplates.oxPlough, 'oxPlough', poly, props, rng, rowDir,
+            FARM_MEDIEVAL_FROM, 1749, ['spring', 'autumn'], 0.30, 1)) oxCount++;
+        }
+        if (arable && area > 6500 && horsePloughCount < MAX_MACHINES && rng() < 0.72) {
+          if (farmAddFieldMachine(farmTemplates.horsePlough, 'horsePlough', poly, props, rng, rowDir,
+            1750, FARM_EARLY_TRACTOR_FROM - 1, ['spring', 'autumn'], 0.48, 1)) horsePloughCount++;
+        }
+        // Bell-style horse-drawn reaping machine: used as a sparse presence during gradual 19th-century adoption.
+        if (cereals && area > 7600 && reaperCount < MAX_MACHINES && rng() < 0.58) {
+          if (farmAddFieldMachine(farmTemplates.horseReaper, 'horseReaper', poly, props, rng, rowDir,
+            FARM_REAPER_FROM, FARM_REAPER_TO, ['summer', 'autumn'], 0.76, 0.96)) reaperCount++;
+        }
+        // Early tractors remain relatively rare until post-war; the later tractor model becomes much more common.
+        if (arable && area > 7000 && tractorCount < MAX_MACHINES) {
+          if (rng() < 0.24) {
+            if (farmAddFieldMachine(farmTemplates.earlyTractor, 'tractor', poly, props, rng, rowDir,
+              FARM_EARLY_TRACTOR_FROM, FARM_COMMON_TRACTOR_FROM - 1, ['spring', 'summer', 'autumn'], 0.88, 0.94)) tractorCount++;
+          }
+          if (rng() < 0.72 && tractorCount < MAX_MACHINES) {
+            if (farmAddFieldMachine(farmTemplates.tractor, 'tractor', poly, props, rng, rowDir,
+              FARM_COMMON_TRACTOR_FROM, 99999, ['spring', 'summer', 'autumn'], 1.12, 1)) tractorCount++;
+          }
+        }
+      }
+      if (farmLifeActors.length && farmLifeActors.length % 12 === 0) await tick();
+    }
+    farmLifeBuilt = true;
+    farmLifeDiagnostics.status = 'ready';
+    farmLifeDiagnostics.animals = cattleCount + sheepCount + horseCount;
+    farmLifeDiagnostics.cattle = cattleCount; farmLifeDiagnostics.sheep = sheepCount;
+    farmLifeDiagnostics.horses = horseCount; farmLifeDiagnostics.workers = workerCount;
+    farmLifeDiagnostics.oxTeams = oxCount; farmLifeDiagnostics.horsePloughs = horsePloughCount;
+    farmLifeDiagnostics.horseReapers = reaperCount; farmLifeDiagnostics.tractors = tractorCount;
+    stats.farmAnimals = cattleCount + sheepCount + horseCount;
+    stats.farmWorkers = workerCount;
+    stats.farmTractors = tractorCount + oxCount + horsePloughCount + reaperCount;
+    updateFarmLifeVisibility();
+    console.info(`Farm life ready: ${cattleCount} cattle, ${sheepCount} sheep, ${horseCount} horses, ${workerCount} workers, ${oxCount} ox teams, ${horsePloughCount} horse ploughs, ${reaperCount} reapers, ${tractorCount} tractors`, farmLifeDiagnostics);
+    syncAnim(); map.triggerRepaint();
+  }
   let treesOn = $('treeVis').checked, waterOn = $('waterVis').checked, mistOn = $('mistVis').checked,
       boatsOn = $('boatVis').checked, birdsOn = $('birdVis').checked;
   let smokeOn = $('smokeVis').checked;
@@ -2595,6 +3006,7 @@ async function start() {
       roadBridgeRoot.visible = roadBridgeModelsOn && roadBridgeModelsShown > 0 && zoom >= ROAD_BRIDGE_MODEL_MIN_ZOOM;
       borderRoot.visible = borderModelsOn && borderModelsShown > 0 && zoom >= BORDER_MODEL_MIN_ZOOM;
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
+      farmLifeRoot.visible = farmLifeOn && farmLifeActiveCount > 0 && zoom >= FARM_LIFE_MIN_ZOOM;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
       if (tourPinGroup.visible) updateTourPins(zoom);
       if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
@@ -2608,7 +3020,7 @@ async function start() {
       if (probe.hideWorld) { worldDrawn = false; return; }
       const warmMode = warmQueue.length ? warmQueue[0] : null, warming = warmMode !== null;
       const treeDraw = treeGroup.visible && activeTreeLod >= 0 && treeLodGroups[activeTreeLod].children.length > 0;
-      const drawWorld = warming || treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
+      const drawWorld = warming || treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
       if (!drawWorld) { worldDrawn = false; return; }
 
       const r = this.renderer;
@@ -2620,6 +3032,7 @@ async function start() {
       Uni.uLift.value = 0.08 + 0.3 * mPerPx(zoom);
       if (boatGroup.visible && boats.length) updateBoats(tsec);
       if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
+      if (farmLifeRoot.visible) updateFarmLife(tsec);
       localToMerc.elements[14] = -centreElev * frame.s0;
       this.camera.projectionMatrix.copy(_proj).multiply(localToMerc);
       let unforce = null;
@@ -2859,6 +3272,7 @@ async function start() {
     ];
     for (const [id, kind] of roadPatterns) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-pattern', `road:${kind}:${currentSeason}`);
     $('seasonResolved').textContent = `(${currentSeason})`;
+    updateFarmLifeVisibility();
     map.triggerRepaint();
   }
 
@@ -2991,8 +3405,9 @@ async function start() {
     }
     await tick();
 
-    Loader.set('scene', 0.9, 'Adding mist, boats and birds…');
+    Loader.set('scene', 0.9, 'Adding mist, boats, birds and farm life…');
     rebuildMist();
+    await buildFarmLife();
     stats.built = true;
     updateStatus();
     syncAnim();
@@ -3034,9 +3449,10 @@ async function start() {
   const smokeShown = () => smokeOn && map.getZoom() >= TIER.modelMinZoom
     && ((buildingModelsVisible && activeSmokeEmitters > 0) || activeEventSmokeEmitters > 0);
   const trainsShown = () => trainTrafficOn && trainAnimationNeeded() && map.getZoom() >= TRAIN_MIN_ZOOM;
+  const farmLifeShown = () => farmLifeOn && farmLifeActiveCount > 0 && map.getZoom() >= FARM_LIFE_MIN_ZOOM;
   function wantedFps() {
     if (document.hidden) return 0;
-    if (waterShown() || lifeShown() || trainsShown() || trafficShown()) return Math.min(animTarget, idleCap);
+    if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown()) return Math.min(animTarget, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
     return mistOn && sceneParts.mist ? MIST_FPS : 0;
   }
@@ -5025,6 +5441,7 @@ async function start() {
     const t0 = performance.now();
     updateTimelineLabel();
     Uni.uYear.value = year();
+    updateFarmLifeVisibility();
     refreshWindowEra();
     const buildingsChanged = force || slotOf(buildingPts, year()) !== slots.buildings;
     if (map.getLayer('urban-ground')) {
@@ -6842,7 +7259,11 @@ setInterval(() => {
     }
   });
 
-  window.__viewer = { map, stats, Uni, treeGroup, waterGroup, mistGroup, boatGroup, birdGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, ambientLight, sunLight,
+  window.__viewer = { map, stats, Uni, treeGroup, waterGroup, mistGroup, boatGroup, birdGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, ambientLight, sunLight,
+    get farmLifeOn() { return farmLifeOn; }, set farmLifeOn(v) { farmLifeOn = !!v; syncAnim(); map.triggerRepaint(); },
+    get farmLifeActors() { return farmLifeActors.map(a => ({ kind: a.kind, activity: a.activity ?? null, fieldId: a.fieldId ?? null, crop: a.crop ?? null, visible: !!a.root.visible, from: a.from, to: a.to })); },
+    get farmLifeRules() { return { firstYear: FARM_MEDIEVAL_FROM, sheepExpansion: FARM_SHEEP_EXPANSION_FROM, modernCattle: FARM_MODERN_CATTLE_FROM, scytheFrom: FARM_SCYTHE_FROM, sickleTo: FARM_SICKLE_TO, horseReaperFrom: FARM_REAPER_FROM, earlyTractorFrom: FARM_EARLY_TRACTOR_FROM, commonTractorFrom: FARM_COMMON_TRACTOR_FROM }; },
+    get farmLifeDiagnostics() { return { ...farmLifeDiagnostics, cropCounts: { ...farmLifeDiagnostics.cropCounts } }; },
     get nightMode() { return $('nightMode').checked; },
     get ambientIntensity() { return ambientLight.intensity; },
     get landscapeNightOpacity() { return $('nightMode').checked ? NIGHT_LANDSCAPE_OPACITY : 0; },
