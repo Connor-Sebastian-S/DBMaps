@@ -5,10 +5,11 @@ import { areaBounds, padBounds, inBounds, centroid, generateTrees, localiseTrees
          planMist, riverPaths, planBoats, boatState, buildBirdMesh, planBirds, tolerantHeight,
          makeFrame, Heightfield, terrariumM, mercX, mercY,
          geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from './viewer_utils.js';
+import { FIELD_CROPS, pickFieldLook, fieldKey, fieldBaseColour, drawFieldPattern } from './fields.js';
 
 // ============================================================ settings
 const AREA_CENTRE = [-3.5806115,56.562696];
-const AREA_HALF_M = [1000, 1000];
+const AREA_HALF_M = [1900, 1000];
 const CURRENT_YEAR = window.CURRENT_YEAR, CURATOR = window.VIEWER_MODE === 'curator', TOUR_MODE = !!window.TOUR_MODE;
 const DEFAULT_YEAR = CURRENT_YEAR;   // timeline runs from the slider minimum to the current year
 const DEFAULT_PITCH = 50, DEFAULT_BEARING = 0, MAX_PITCH = 75;
@@ -121,6 +122,11 @@ const FOREST_FLOOR = {
 const forestFloorColour = season => ['match', ['get', 'tree_type'],
   'conifer', FOREST_FLOOR[season].conifer, 'broadleaf', FOREST_FLOOR[season].broadleaf, FOREST_FLOOR[season].mixed];
 // Green areas: each class keeps its own colour but is pulled towards the season's grass tint.
+// Fog of war: outside the mapped area the ground fades into mist instead of a black void.
+const FOG_DAY = '#cfd5d8', FOG_NIGHT_BASE = '#071321', FOG_NIGHT_MIX = 0.7;
+const FOG_WIDTH_M = 230;   // fade distance beyond the area edge. Keep it under ~245 m: the DEM stops 0.004 degrees outside the area and the terrain falls away there.
+const SUN_AZIMUTH_DEG = 180;   // where the 3D sun is (sunLight sits due south of the scene); the terrain hillshade is lit from the same direction
+const fogColour = night => night ? mixHex(FOG_DAY, FOG_NIGHT_BASE, FOG_NIGHT_MIX) : FOG_DAY;
 const GREEN_TINT = { spring: '#9fd47c', summer: '#afd28e', autumn: '#c1bf80', winter: '#c9cdb4' };
 const GREEN_CLASSES = {
   farmland: '#a5c686', farmyard: '#a5c686', meadow: '#a5c686', grass: '#a5c686', orchard: '#a5c686', allotments: '#a5c686',
@@ -966,11 +972,16 @@ async function start() {
   const base = asFc(baseRaw, overlapsArea);
   base.features = base.features.map(f => {
     const p = f.properties || {};
+    const isField = String(p.kind || '').toLowerCase() === 'fields';
+    const look = isField ? pickFieldLook(f) : null;
     return { ...f, properties: { ...p, ...datedProps(p, null),
       _urban_hard_from: toYear(p.hard_surface_year) ?? 99999,
       _bank_hard_from: toYear(p.bank_hard_year) ?? 99999,          // year a natural river bank becomes a stone embankment (never, by default)
+      ...(look ? { _field_crop: look.crop, _field_dir: look.dir, _field_key: fieldKey(look.crop, look.dir) } : {}),
     }};
   });
+  const fieldFeatures = base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'fields'
+    && ['Polygon', 'MultiPolygon'].includes(f.geometry?.type));
   const urbanGroundFeatures = base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'urban');
   // Borders are authored as LineString/MultiLineString features in borders.geojson.
   // The mesh builder emits terrain-conformable GLBs and a separate Point manifest.
@@ -1116,6 +1127,12 @@ async function start() {
     console.warn('No buffered road polygons loaded from roads_areas.geojson');
     statusEl.textContent = 'Warning: roads_areas.geojson was not loaded (check the filename and project root)';
   }
+  // Bridge polygons are drawn by their 3D bridge models, so keep them out of the draped 2D road layers
+  // (otherwise a road/railway is also painted on the ground under the span). They stay in roadAreas above:
+  // the centrelines traced from them are what let traffic cross the bridge.
+  const isBridgePolygon = f => { const b = f.properties?.bridge; return b === true || b === 1 ||
+    (typeof b === 'string' && ['true', 'yes', '1'].includes(b.trim().toLowerCase())); };
+  const roadAreasDrawn = { ...roadAreas, features: roadAreas.features.filter(f => !isBridgePolygon(f)) };
   const forests = asFc(forestsRaw, overlapsArea);
   // forests use the same from_year/to_year convention as buildings; make sure they are numbers (or null)
   forests.features = forests.features.map(f => {
@@ -1226,7 +1243,7 @@ async function start() {
   const modelCandidates = master
     ? master.features.filter(f => modelUrl(f) !== null)
     : [];
-  const RAILWAY_ASSET_REVISION = 'railway-bridge-profile-v3-short-segments-20261119';
+  const RAILWAY_ASSET_REVISION = 'railway-bridge-profile-v4-polygon-source-20261202';
   const railwayModelUrl = feature => {
     const value = feature?.properties?.model;
     if (typeof value !== 'string' || !value.trim()) return null;
@@ -1238,7 +1255,7 @@ async function start() {
   };
   const railwayCandidates = railwayModels.features.filter(f => railwayModelUrl(f) !== null);
   const RAILWAY_MODEL_MIN_ZOOM = 14.5;
-  const ROAD_BRIDGE_ASSET_REVISION = 'low-poly-road-bridges-major-minor-v1-20261128';
+  const ROAD_BRIDGE_ASSET_REVISION = 'low-poly-road-bridges-major-minor-track-v2-20261202';
   const roadBridgeModelUrl = feature => {
     const value = feature?.properties?.model;
     if (typeof value !== 'string' || !value.trim()) return null;
@@ -1383,11 +1400,17 @@ async function start() {
     ? ['all', ['==', ['get', 'kind'], kind], ['==', ['get', 'cls'], cls]]
     : ['==', ['get', 'kind'], kind];
   const zoomW = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b];
+  const fieldColour = season => ['match', ['get', '_field_crop'],
+    ...Object.keys(FIELD_CROPS).flatMap(crop => [crop, fieldBaseColour(crop, season)]),
+    fieldBaseColour('pasture', season)];
+  const fieldPattern = season => ['concat', 'field:', ['get', '_field_key'], ':', season];
 
   const groundImages = await groundImagesPromise;      // initial season, ready before the map exists
   Loader.set('tex', 1, 'Starting the map…');
   const texVisible = $('texVis').checked ? 'visible' : 'none';
   const baseDefs = [
+    { id: 'base-fields-base', type: 'fill', kf: K('fields'), paint: {
+        'fill-color': fieldColour(season0), 'fill-outline-color': '#5f684b', 'fill-opacity': 1 } },
     { id: 'base-green', type: 'fill', kf: K('green'), paint: {
         'fill-color': greenColour(season0),
         'fill-opacity': 0.9, 'fill-outline-color': '#92aa79' } },
@@ -1434,6 +1457,14 @@ async function start() {
   // Line widths/offsets are in screen pixels, so convert metres -> pixels for every zoom. Base-2 interpolation of the
   // zoom 12 and 20 stops is exact, because the pixel size of a metre doubles with each zoom level.
   const PX_PER_M = z => 2 ** z / (78271.517 * Math.cos(AREA_CENTRE[1] * Math.PI / 180));
+  // Soft building shadows draped on the ground. The sun is due south, so the shadow falls north: a few copies of the
+  // footprint pushed progressively further north at low opacity (a stepped falloff), plus a blurred ring for contact
+  // darkening on every side. Pixel offsets are zoom-scaled so they stay a fixed number of metres on the ground.
+  const SHADOW_COLOUR = '#0d1218';
+  const SHADOW_FILLS = [[2, 0.11], [4, 0.09], [6.5, 0.07]];   // [metres north, opacity]
+  const SHADOW_LAYER_IDS = [...SHADOW_FILLS.map((_, i) => `bld-shadow-${i + 1}`), 'bld-shadow-contact'];
+  const shadowShift = m => ['interpolate', ['exponential', 2], ['zoom'],
+    12, ['literal', [0, -m * PX_PER_M(12)]], 20, ['literal', [0, -m * PX_PER_M(20)]]];
   const groundWidth = metres => ['interpolate', ['exponential', 2], ['zoom'], 12, metres * PX_PER_M(12), 20, metres * PX_PER_M(20)];
   const ROAD_AREA_LAYERS = [
     { id: 'road-areas-base', source: 'roadAreas', type: 'fill', filterKey: 'all', paint: {
@@ -1556,10 +1587,40 @@ async function start() {
     .sort((a, b) => a.from_year - b.from_year);
   histMaps.forEach((m, i) => { m.layerId = `hist-map-${i}`; });
 
-  // Everything outside the area is covered by a solid black polygon with the area cut out of it.
-  const mask = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [
+  // Everything outside the area is covered by mist that fades in over FOG_WIDTH_M metres. MapLibre has no gradient
+  // fill, so the fade is a generated image (clear inside the area, opaque at its outer edge) draped on the terrain as a
+  // raster layer, and a solid polygon of the same colour covers everything beyond it. Both are recoloured for night.
+  const fogSmooth = t => t * t * (3 - 2 * t);
+  const FOG_M_LON = 111320 * Math.cos(AREA_CENTRE[1] * Math.PI / 180), FOG_M_LAT = 110574;
+  const fogBox = [W - FOG_WIDTH_M / FOG_M_LON, S - FOG_WIDTH_M / FOG_M_LAT, E + FOG_WIDTH_M / FOG_M_LON, N + FOG_WIDTH_M / FOG_M_LAT];
+  const fogCanvas = document.createElement('canvas');
+  fogCanvas.width = 1024;
+  fogCanvas.height = Math.max(64, Math.round(1024 * ((fogBox[3] - fogBox[1]) * FOG_M_LAT) / ((fogBox[2] - fogBox[0]) * FOG_M_LON)));
+  const fogAlpha = (() => {
+    const w = fogCanvas.width, h = fogCanvas.height, a = new Uint8ClampedArray(w * h);
+    const spanX = (fogBox[2] - fogBox[0]) * FOG_M_LON, spanY = (fogBox[3] - fogBox[1]) * FOG_M_LAT;
+    const halfX = (E - W) * FOG_M_LON / 2, halfY = (N - S) * FOG_M_LAT / 2;
+    for (let y = 0; y < h; y++) {
+      const dy = Math.max(0, Math.abs(((y + 0.5) / h - 0.5) * spanY) - halfY);
+      for (let x = 0; x < w; x++) {
+        const dx = Math.max(0, Math.abs(((x + 0.5) / w - 0.5) * spanX) - halfX);
+        a[y * w + x] = Math.round(255 * fogSmooth(Math.min(1, Math.hypot(dx, dy) / FOG_WIDTH_M)));   // rounded corners
+      }
+    }
+    return a;
+  })();
+  const fogImageUrl = night => {
+    const [r, g, b] = rgb(fogColour(night)).map(v => Math.round(v * 255));
+    const ctx = fogCanvas.getContext('2d'), img = ctx.createImageData(fogCanvas.width, fogCanvas.height);
+    for (let i = 0; i < fogAlpha.length; i++) {
+      img.data[i * 4] = r; img.data[i * 4 + 1] = g; img.data[i * 4 + 2] = b; img.data[i * 4 + 3] = fogAlpha[i];
+    }
+    ctx.putImageData(img, 0, 0);
+    return fogCanvas.toDataURL('image/png');
+  };
+  const fogOuter = { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [
     [[-180, -85], [180, -85], [180, 85], [-180, 85], [-180, -85]],
-    [[W, S], [W, N], [E, N], [E, S], [W, S]],
+    [[fogBox[0], fogBox[1]], [fogBox[0], fogBox[3]], [fogBox[2], fogBox[3]], [fogBox[2], fogBox[1]], [fogBox[0], fogBox[1]]],
   ] } };
 
   const OSM = '© OpenStreetMap contributors, © OpenHistoricalMap contributors';
@@ -1582,10 +1643,12 @@ async function start() {
            attribution: 'Terrain: Scottish Government LiDAR (OGL) / Mapzen' },
     base:    { type: 'geojson', data: base,    maxzoom: 16, attribution: OSM },
     roads:      { type: 'geojson', data: roads,      maxzoom: 16, attribution: OSM },
-    roadAreas:  { type: 'geojson', data: roadAreas,  maxzoom: 16, attribution: OSM },
+    roadAreas:  { type: 'geojson', data: roadAreasDrawn,  maxzoom: 16, attribution: OSM },
     roadCentres: { type: 'geojson', data: roadCentres, maxzoom: 16, attribution: OSM },
     forests:    { type: 'geojson', data: forests,    maxzoom: 16 },
-    mask:    { type: 'geojson', data: { type: 'FeatureCollection', features: [mask] }, maxzoom: 14 },
+    fog:     { type: 'geojson', data: fogOuter, maxzoom: 14 },
+    fogImage: { type: 'image', url: fogImageUrl(false),
+      coordinates: [[fogBox[0], fogBox[3]], [fogBox[2], fogBox[3]], [fogBox[2], fogBox[1]], [fogBox[0], fogBox[1]]] },
     // A translucent area polygon lets night mode dim MapLibre's terrain/ground layers too.
     nightOverlay: { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: {
       type: 'Polygon', coordinates: [[[W, S], [E, S], [E, N], [W, N], [W, S]]]
@@ -1632,10 +1695,17 @@ async function start() {
            woodTexture('forest-needles', 'needles', ['==', ['get', 'tree_type'], 'conifer'])]
         : [layer];
     }),
+    { id: 'base-fields-texture', type: 'fill', source: 'base',
+      filter: ['all', K('fields'), ...dateF(y0)], layout: { visibility: texVisible },
+      paint: { 'fill-pattern': fieldPattern(season0), 'fill-opacity': 1 } },
+    { id: 'base-fields-outline', type: 'line', source: 'base',
+      filter: ['all', K('fields'), ...dateF(y0)],
+      paint: { 'line-color': '#596348', 'line-width': zoomW(0.25, 0.8), 'line-opacity': 0.85 } },
     ...histMaps.map(m => ({ id: m.layerId, type: 'raster', source: m.layerId,
       layout: { visibility: histVisible(m) ? 'visible' : 'none' },
       paint: { 'raster-opacity': parseFloat($('mapOpacity').value), 'raster-fade-duration': 0 } })),
-    { id: 'hillshade-dem', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.35 } },
+    { id: 'hillshade-dem', type: 'hillshade', source: 'dem',
+      paint: { 'hillshade-exaggeration': 0.35, 'hillshade-illumination-direction': SUN_AZIMUTH_DEG, 'hillshade-illumination-anchor': 'map' } },
     // Urban ground sits above the terrain/hillshade and grass textures, but below
     // road surfaces, building footprints/extrusions and the Three.js building models.
     { id: 'urban-ground', type: 'fill', source: 'base',
@@ -1657,11 +1727,24 @@ async function start() {
       filter: roadAreaFilters(y0)[d.filterKey],
       layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none',
         ...(d.type === 'line' ? { 'line-cap': 'round', 'line-join': 'round' } : {}) }, paint: d.paint })),
+    ...(master ? [
+      ...SHADOW_FILLS.map(([m, opacity], i) => ({ id: SHADOW_LAYER_IDS[i], type: 'fill', source: 'master-buildings', minzoom: 14,
+        filter: ['all', ...buildingDateF(y0)], layout: { visibility: $('bldVis').checked ? 'visible' : 'none' },
+        paint: { 'fill-color': SHADOW_COLOUR, 'fill-opacity': opacity, 'fill-antialias': false,
+          'fill-translate': shadowShift(m), 'fill-translate-anchor': 'map' } })),
+      { id: 'bld-shadow-contact', type: 'line', source: 'master-buildings', minzoom: 14,
+        filter: ['all', ...buildingDateF(y0)], layout: { visibility: $('bldVis').checked ? 'visible' : 'none', 'line-join': 'round' },
+        paint: { 'line-color': SHADOW_COLOUR, 'line-opacity': 0.16, 'line-width': groundWidth(3), 'line-blur': groundWidth(3),
+          'line-translate': shadowShift(1.5), 'line-translate-anchor': 'map' } },
+    ] : []),
     ...(master ? [{ id: 'master-footprints', type: 'fill', source: 'master-buildings', filter: ['all', ...buildingDateF(y0)],
       paint: { 'fill-color': ['case', ['==', ['get', 'manual'], true], '#d98e5f', ['!=', ['get', 'from_year'], null], '#c9b8a0', '#b8b8b8'],
                'fill-outline-color': '#847868', 'fill-opacity': 1 } }] : []),   // flat footprints, draped on the terrain (also used for picking)
     ...CHANGE_LAYERS.map(({ max, ...spec }) => spec),
-    { id: 'outside-mask', type: 'fill', source: 'mask', paint: { 'fill-color': '#000000', 'fill-opacity': 1 } },
+    { id: 'outside-fog-image', type: 'raster', source: 'fogImage',
+      paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
+    { id: 'outside-fog', type: 'fill', source: 'fog',
+      paint: { 'fill-color': FOG_DAY, 'fill-antialias': false, 'fill-color-transition': { duration: 0 } } },
     // This is deliberately the final MapLibre style layer: it darkens the whole ground presentation
     // (terrain, ground cover, roads, water and historic map tiles) without dimming the Three.js scene
     // that is added afterwards as the custom 3D layer.
@@ -1669,7 +1752,8 @@ async function start() {
       paint: { 'fill-color': '#071321', 'fill-opacity': 0 } },
   ];
 
-  // ---- map. No sky or fog: the canvas is transparent above the horizon and the page behind it is black.
+  // ---- map. There is no MapLibre sky: the canvas is transparent above the horizon, so the map container's own
+  // background is set to the fog colour (see applyFog) and the far ground melts into it with no visible seam.
   const map = new maplibregl.Map({
     container: 'map',
     style: { version: 8, sources, layers, transition: { duration: 450, delay: 0 }, terrain: { source: 'dem', exaggeration: EXAGGERATION } },
@@ -1682,6 +1766,7 @@ async function start() {
     pixelRatio: Math.min(window.devicePixelRatio || 1, TIER.pixelRatio),
     attributionControl: { compact: true },
   });
+  $('map').style.backgroundColor = FOG_DAY;
   map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }));
   map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }));
   Object.keys(GROUND_FILES).forEach((kind, i) => map.addImage(`tex:${kind}:${season0}`, groundImages[i], { pixelRatio: TEXTURE_PIXEL_RATIO }));
@@ -2154,7 +2239,8 @@ async function start() {
     if (!tris.length || !(w > 1 && h > 1) || w * h > 2.5e6) return null;
     const z = new Float32Array(w * h).fill(NaN);
     for (let t = 0; t < tris.length; t += 9) {
-      const [x0, y0, z0, x1, y1, z1, x2, y2, z2] = tris.slice(t, t + 9);
+      const x0 = tris[t], y0 = tris[t + 1], z0 = tris[t + 2], x1 = tris[t + 3], y1 = tris[t + 4], z1 = tris[t + 5],
+        x2 = tris[t + 6], y2 = tris[t + 7], z2 = tris[t + 8];
       const den = (y1 - y2) * (x0 - x2) + (x2 - x1) * (y0 - y2);
       if (Math.abs(den) < 1e-9) continue;
       const ix0 = Math.max(0, Math.floor((Math.min(x0, x1, x2) - minE) / cell)), ix1 = Math.min(w - 1, Math.ceil((Math.max(x0, x1, x2) - minE) / cell));
@@ -2289,6 +2375,27 @@ async function start() {
       bob: Math.random() * 6.28, retire: false, dead: false });
   }
   const _tE = new THREE.Euler(0, 0, 0, 'ZYX'), _tQ = new THREE.Quaternion(), _tP = new THREE.Vector3(), _tS = new THREE.Vector3(1, 1, 1), _tM = new THREE.Matrix4();
+  // The road graph and the drivable bridge decks used to be built on the first frame at zoom 15.2, which froze the page
+  // for seconds (every deck is a triangle rasterisation, and the graph was rebuilt after each one). This does the same
+  // work once, up front, while the loading screen is still showing. updateTraffic still picks up anything that loads later.
+  function prepareTraffic() {
+    if (!hf) return;
+    const t0 = performance.now();
+    let newDecks = 0;
+    for (const item of modelItems) {
+      if (deckChecked.has(item) || !item.instances.length) continue;
+      deckChecked.add(item);
+      if (!isDrivableModel(item)) continue;
+      const deck = buildDeck(item);
+      if (deck) { trafficDecks.push(deck); newDecks++; }
+      else console.warn(`Model ${item.id} is drivable but has no upward-facing deck surface to read`);
+    }
+    if (trafficGraph && !newDecks) return;                 // already built (e.g. by the loader's zoom pass) and nothing changed
+    if (trafficGraph) vehicles.length = 0;                 // vehicles hold edges of the old graph
+    trafficGraph = buildTrafficGraph();
+    console.info(`Traffic ready in ${Math.round(performance.now() - t0)} ms (${trafficGraph.edges.length} road pieces, ${trafficDecks.length} drivable decks)`);
+  }
+
   function updateTraffic(tsec) {
     const y = year(), zoom = map.getZoom();
     const dt = trafficLast ? Math.min(0.1, Math.max(0, tsec - trafficLast)) : 0;
@@ -2371,6 +2478,100 @@ async function start() {
     if ((was === 0) !== (trafficVehicleCount === 0)) syncAnim();
   }
 
+  // ---- first-draw warm-up. Below their zoom thresholds the trees, water, models, railways, trains and so on are
+  // hidden, so Three.js never draws them while the loading screen is up. Their shaders then compile and their
+  // geometry and textures upload on the first frame after the visitor zooms in, which freezes the page for a few
+  // seconds. Once everything has loaded, warmWorld() draws the whole scene once into a 1-pixel scissor behind the
+  // loading screen, so that work is done before anyone can interact.
+  const WARM_NIGHT_LIGHTS = QUALITY !== 'low';   // also compile the lit-material variant used at night (extra load time on slow GPUs)
+  let warmQueue = [], warmDone = null, warmExtras = [];
+  function forceWorldVisible(mode) {
+    const saved = [], added = [];
+    const visit = o => {
+      // Event objects are phase-driven. The lamp lights are skipped because a light switches on only when it and every
+      // parent are visible, and the number of lights changes the shader variant: the night pass turns them on itself.
+      if (o === eventRoot || o === lampLightRoot || o.isLight) return;
+      saved.push([o, o.visible, o.frustumCulled]);
+      o.visible = true; o.frustumCulled = false;
+      for (const c of o.children) visit(c);
+    };
+    for (const c of localScene.children) visit(c);
+    for (const t of warmExtras) { localScene.add(t); added.push(t); }   // train templates are not in the scene until a train spawns
+    if (mode === 'night') {
+      for (const item of modelItems) {
+        const g = item.lampLightGroup;
+        if (g && item.visible) { saved.push([g, g.visible, g.frustumCulled]); g.visible = true; }
+      }
+      saved.push([lampLightRoot, lampLightRoot.visible, lampLightRoot.frustumCulled]);
+      lampLightRoot.visible = true;
+    }
+    return () => {
+      for (const t of added) localScene.remove(t);
+      for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
+    };
+  }
+  async function warmWorld() {
+    try {
+      const settled = await Promise.allSettled([...trainTemplateCache.values()]);
+      warmExtras = settled.filter(r => r.status === 'fulfilled' && r.value).map(r => r.value);
+      const hasLamps = WARM_NIGHT_LIGHTS && modelItems.some(i => i.lampLightGroup && i.visible);
+      await new Promise(resolve => {
+        warmQueue = hasLamps ? ['day', 'night'] : ['day'];
+        warmDone = resolve;
+        map.triggerRepaint();
+        setTimeout(() => { if (warmDone === resolve) { warmDone = null; warmQueue = []; } resolve(); }, 15000);   // never hold up the loader
+      });
+    } catch (err) { console.warn('3D warm-up:', err); }
+    finally { warmExtras = []; }
+  }
+
+  // Console helper: profileScene() times the average frame with each part of the scene switched off in turn.
+  const probe = { hide: new Set(), hideWorld: false };
+  window.profileScene = async function profileScene(frames = 30) {
+    if (warmQueue.length) return console.warn('profileScene: wait for loading to finish');
+    const canvas = map.getCanvas(), gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
+    const measure = () => new Promise(resolve => {
+      const times = []; let last = 0, n = 0;
+      const onRender = () => {
+        if (gl) gl.finish();                                  // include the GPU's time, not just the JS time
+        const now = performance.now();
+        if (last && n > 4) times.push(now - last);
+        last = now;
+        if (++n >= frames + 5) { map.off('render', onRender); resolve(times.reduce((a, b) => a + b, 0) / Math.max(1, times.length)); }
+        else map.triggerRepaint();
+      };
+      map.on('render', onRender); map.triggerRepaint();
+    });
+    const rows = [];
+    const record = async (part, setup, restore) => {
+      setup && setup();
+      const ms = await measure();
+      restore && restore();
+      rows.push({ part, 'ms/frame': +ms.toFixed(1), fps: +(1000 / ms).toFixed(1) });
+    };
+    console.log(`profileScene: about ${Math.round(28 * (frames + 5) * 0.07)}+ s. Leave the view as it is.`);
+    await record('everything on (baseline)');
+    await record('3D scene off entirely', () => { probe.hideWorld = true; }, () => { probe.hideWorld = false; });
+    for (const [name, g] of [['trees', treeGroup], ['water', waterGroup], ['mist', mistGroup], ['smoke', smokeGroup],
+        ['boats', boatGroup], ['birds', birdGroup], ['buildings (models)', modelRoot], ['railways', railwayRoot],
+        ['road bridges', roadBridgeRoot], ['borders', borderRoot], ['trains', trainGroup], ['traffic', trafficGroup]]) {
+      if (!g || !g.visible) continue;
+      await record(`3D: ${name} off`, () => probe.hide.add(g), () => probe.hide.delete(g));
+    }
+    const layers = map.getStyle().layers.filter(l => l.source && (l.layout?.visibility ?? 'visible') !== 'none');
+    for (const src of [...new Set(layers.map(l => l.source))]) {
+      const ids = layers.filter(l => l.source === src).map(l => l.id);
+      await record(`map layers off: ${src} (${ids.length})`,
+        () => ids.forEach(id => map.setLayoutProperty(id, 'visibility', 'none')),
+        () => ids.forEach(id => map.setLayoutProperty(id, 'visibility', 'visible')));
+    }
+    const base = rows[0]['ms/frame'];
+    rows.forEach(r => { r['saved ms'] = +(base - r['ms/frame']).toFixed(1); });
+    console.table(rows);
+    map.triggerRepaint();
+    return rows;
+  };
+
   const sceneLayer = {
     id: 'scene-3d', type: 'custom', renderingMode: '3d',
     onAdd(m, gl) {
@@ -2403,8 +2604,11 @@ async function start() {
       const smokeSizeScale = 1 / Math.max(0.05, mPerPx(zoom));
       eventFireSmokeMaterial.uniforms.uSizeScale.value = smokeSizeScale;
       eventMusketSmokeMaterial.uniforms.uSizeScale.value = smokeSizeScale;
+      for (const g of probe.hide) g.visible = false;
+      if (probe.hideWorld) { worldDrawn = false; return; }
+      const warmMode = warmQueue.length ? warmQueue[0] : null, warming = warmMode !== null;
       const treeDraw = treeGroup.visible && activeTreeLod >= 0 && treeLodGroups[activeTreeLod].children.length > 0;
-      const drawWorld = treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
+      const drawWorld = warming || treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
       if (!drawWorld) { worldDrawn = false; return; }
 
       const r = this.renderer;
@@ -2418,8 +2622,19 @@ async function start() {
       if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
       localToMerc.elements[14] = -centreElev * frame.s0;
       this.camera.projectionMatrix.copy(_proj).multiply(localToMerc);
-      r.render(localScene, this.camera);
-      worldDrawn = true;                                  // the stats string is built once a second, not every frame
+      let unforce = null;
+      try {
+        if (warming) { unforce = forceWorldVisible(warmMode); r.setScissorTest(true); r.setScissor(0, 0, 1, 1); }
+        r.render(localScene, this.camera);
+      } finally {
+        if (warming) {
+          r.setScissorTest(false); if (unforce) unforce();
+          warmQueue.shift();
+          if (warmQueue.length) map.triggerRepaint();
+          else if (warmDone) { const done = warmDone; warmDone = null; done(); }
+        }
+      }
+      worldDrawn = !warming;                                  // the stats string is built once a second, not every frame
     },
   };
 
@@ -2626,6 +2841,8 @@ async function start() {
     if (map.getLayer(VERGE_LAYER.id)) map.setPaintProperty(VERGE_LAYER.id, 'line-color', vergeColour(currentSeason));
     setSnow(currentSeason === 'winter');
     if (map.getLayer('base-green')) map.setPaintProperty('base-green', 'fill-color', greenColourFromTint(greenTint));
+    if (map.getLayer('base-fields-base')) map.setPaintProperty('base-fields-base', 'fill-color', fieldColour(currentSeason));
+    if (map.getLayer('base-fields-texture')) map.setPaintProperty('base-fields-texture', 'fill-pattern', fieldPattern(currentSeason));
     if (map.getLayer('road-areas-base')) map.setPaintProperty('road-areas-base', 'fill-color',
       ['case', ROAD_RAIL, '#77736b', ROAD_TRACK, roadPalette.track, ROAD_PATH, roadPalette.path,
         ['==', ['get', 'cls'], 'major'], roadPalette.major, roadPalette.minor]);
@@ -4065,6 +4282,13 @@ async function start() {
   // Build an elevation profile along a bridge's source centreline. Unlike ordinary
   // track, bridge vertices must follow the elevations at the two banks rather than
   // the LiDAR surface underneath the span.
+  // Bridge manifests written from roads_areas.geojson carry their own bank-to-bank
+  // end points (bridge_line), so no matching LineString in roads.geojson is needed.
+  function manifestBridgeSource(props) {
+    const line = props?.bridge_line;
+    return Array.isArray(line) && line.length >= 2
+      ? { geometry: { type: 'LineString', coordinates: line } } : null;
+  }
   function makeBridgeElevationProfile(sourceFeature, anchorE, anchorN) {
     const geometry = sourceFeature?.geometry;
     const rawLines = geometry?.type === 'LineString' ? [geometry.coordinates]
@@ -4204,7 +4428,8 @@ async function start() {
           const terrainGround = Number.isFinite(sampledHeight) ? sampledHeight : 0;
           const manifestProps = f.properties || {};
           const bridgeSource = isBridgeValue(manifestProps.bridge)
-            ? (manifestProps.src != null ? railFeatureBySource.get(String(manifestProps.src)) : null)
+            ? manifestBridgeSource(manifestProps)
+                || (manifestProps.src != null ? railFeatureBySource.get(String(manifestProps.src)) : null)
                 || (manifestProps.id != null ? railFeatureById.get(String(manifestProps.id)) : null)
             : null;
           const bridgeProfile = bridgeSource ? makeBridgeElevationProfile(bridgeSource, e, n) : null;
@@ -4327,7 +4552,8 @@ async function start() {
           const sampledHeight = hf.sampleMerc(mercX(anchor[0]), mercY(anchor[1]));
           const terrainGround = Number.isFinite(sampledHeight) ? sampledHeight : 0;
           const bridgeSource = isBridgeValue(p.bridge)
-            ? (p.src != null ? roadFeatureBySource.get(String(p.src)) : null)
+            ? manifestBridgeSource(p)
+                || (p.src != null ? roadFeatureBySource.get(String(p.src)) : null)
                 || (p.id != null ? roadFeatureById.get(String(p.id)) : null)
             : null;
           const bridgeProfile = bridgeSource ? makeBridgeElevationProfile(bridgeSource, e, n) : null;
@@ -4678,6 +4904,8 @@ async function start() {
     if (force || s.base !== slots.base) {
       const df = dateF(y);
       baseDefs.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, ['all', d.kf, ...df], { validate: false }));
+      for (const id of ['base-fields-texture', 'base-fields-outline'])
+        if (map.getLayer(id)) map.setFilter(id, ['all', K('fields'), ...df], { validate: false });
       if (map.getLayer('urban-ground')) map.setFilter('urban-ground', ['all', ['==', ['get', 'kind'], 'urban'], ...df], { validate: false });
       setBankFilters(y);
       if (map.getLayer('grass-texture')) map.setFilter('grass-texture', ['all', K('green'), ['!', ['in', ['get', 'cls'], ['literal', NO_GRASS_TEXTURE]]], ...df], { validate: false });
@@ -4691,6 +4919,7 @@ async function start() {
     if (force || s.buildings !== slots.buildings) {
       syncBuildingFootprints(y);
       setApronFilters(y);
+      SHADOW_LAYER_IDS.forEach(id => map.getLayer(id) && map.setFilter(id, ['all', ...buildingDateF(y)], { validate: false }));
       updateModelVisibility();
     }
     Object.assign(slots, s);
@@ -4882,7 +5111,17 @@ async function start() {
     if (timelineTimer !== null) scheduleTimeline();
   });
   // ============================================================ toggles
+  let fogNight = false;
+  function applyFog(night) {
+    $('map').style.backgroundColor = fogColour(night);
+    if (night === fogNight || !map.getLayer('outside-fog')) return;
+    fogNight = night;
+    map.setPaintProperty('outside-fog', 'fill-color', fogColour(night));
+    const img = map.getSource('fogImage');
+    if (img && img.updateImage) img.updateImage({ url: fogImageUrl(night) });
+  }
   function applyNightMode(enabled = $('nightMode').checked) {
+    applyFog(enabled);
     ambientLight.intensity = enabled ? AMBIENT_NIGHT_INTENSITY : AMBIENT_DAY_INTENSITY;
     sunLight.intensity = enabled ? SUN_NIGHT_INTENSITY : SUN_DAY_INTENSITY;
     updateWindowGlowMaterials(enabled);
@@ -4900,7 +5139,7 @@ async function start() {
   $('bldVis').addEventListener('change', e => {
     buildingModelsVisible = e.target.checked;
     const v = buildingModelsVisible ? 'visible' : 'none';
-    ['master-footprints', ...APRON_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+    ['master-footprints', ...APRON_LAYER_IDS, ...SHADOW_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
     updateLampLightVisibility();
     syncAnim();
     map.triggerRepaint();
@@ -4913,7 +5152,7 @@ async function start() {
   });
   $('texVis').addEventListener('change', e => {
     const v = e.target.checked ? 'visible' : 'none';
-    ['grass-texture', 'forest-litter', 'forest-needles'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+    ['grass-texture', 'forest-litter', 'forest-needles', 'base-fields-texture'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
   });
   // A missing image can still be generated immediately, but the complete 4-state set is
   // also prepared in idle slices after the first map frame (rather than during timeline input).
@@ -4922,6 +5161,8 @@ async function start() {
     if (m && !map.hasImage(e.id)) map.addImage(e.id, drawPattern(m[1], m[2]), { pixelRatio: 1 });
     const r = /^road:(earth|mud|gravel|cobble|asphalt|ballast):(spring|summer|autumn|winter)$/.exec(e.id);
     if (r && !map.hasImage(e.id)) map.addImage(e.id, drawRoadPattern(r[1], r[2]), { pixelRatio: 1 });
+    const f = /^field:([a-z]+:\d+):(spring|summer|autumn|winter)$/.exec(e.id);
+    if (f && !map.hasImage(e.id)) map.addImage(e.id, drawFieldPattern(f[1], f[2]), { pixelRatio: 1 });
   });
   $('treeVis').addEventListener('change', e => { treesOn = e.target.checked; map.triggerRepaint(); });
   $('waterVis').addEventListener('change', e => { waterOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
@@ -6351,7 +6592,8 @@ async function start() {
 
   // ============================================================ popups / picking
   const PICK = ['master-footprints'];
-  const BASE_PICK = ['base-water', 'base-river', 'base-stream', 'urban-ground', 'base-green', 'base-wood'];
+  const BASE_PICK = ['base-fields-outline', 'base-fields-texture', 'base-fields-base',
+    'base-water', 'base-river', 'base-stream', 'urban-ground', 'base-green', 'base-wood'];
   const row = (k, v) => v === undefined || v === null || v === '' || v === 'null' ? '' : `<div><b>${esc(k)}</b> ${esc(v)}</div>`;
 
   // Notes may be inline text or a path to a text file. Loading never throws: a bad file just means no note.
@@ -6447,7 +6689,8 @@ async function start() {
       const road = map.queryRenderedFeatures(e.point, { layers: ROAD_AREA_LAYER_IDS.filter(id => map.getLayer(id)) })[0];   // 5. roads
       if (road) { showPopup(e.lngLat, await popupHtml('Road or route', road.properties)); return; }
       const base = map.queryRenderedFeatures(e.point, { layers: BASE_PICK.filter(id => map.getLayer(id)) })[0];   // 6. water, ground, green
-      if (base && (CURATOR || base.properties.name || base.properties.notes)) showPopup(e.lngLat, await popupHtml('Landscape feature', base.properties));
+      if (base && (CURATOR || String(base.properties.kind || '').toLowerCase() === 'fields' || base.properties.name || base.properties.notes))
+        showPopup(e.lngLat, await popupHtml('Landscape feature', base.properties));
     } catch (err) {
       console.warn('Click handler failed', err);
       showPopup(e.lngLat, '<div class="pu"><p class="pu-note">Sorry, the details for this feature could not be loaded.</p></div>');
@@ -6463,7 +6706,7 @@ async function start() {
     hoverTimer = setTimeout(() => {
       hoverTimer = 0; lastHover = performance.now();
       if (map.isMoving()) return;
-      const layers = [...PICK, 'forest-floor', ...ROAD_AREA_LAYER_IDS].filter(id => map.getLayer(id));
+      const layers = [...PICK, ...BASE_PICK, 'forest-floor', ...ROAD_AREA_LAYER_IDS].filter(id => map.getLayer(id));
       map.getCanvas().style.cursor = layers.length && map.queryRenderedFeatures(hoverPoint, { layers }).length ? 'pointer' : '';
     }, Math.max(0, 100 - (performance.now() - lastHover)));
   });
@@ -6474,7 +6717,7 @@ async function start() {
   function updateStatus() {
     statusEl.textContent = (textureSummary() ? textureSummary() + '. ' : '') +
       `Terrain: ${demMeta ? `LiDAR DTM (z${demMeta.minzoom}–${demMax})` : 'global DEM (~10–30 m)'}. ` +
-      `${base.features.length} base features, ${urbanGroundFeatures.length} urban ground polygon(s). ` +
+      `${base.features.length} base features, ${fieldFeatures.length} field polygon(s), ${urbanGroundFeatures.length} urban ground polygon(s). ` +
       `${borders.features.length} border line(s) (${borderModels.length} generated model manifest entries, ${borderItems.length} loaded${borderModelsPending ? `, ${borderModelsPending} loading` : ''}${borderFailures.length ? `, ${borderFailures.length} failed` : ''}). ` +
       (master ? `${master.features.length} buildings` +
         (modelOk || modelFailed ? ` (${modelOk} detailed model${modelOk === 1 ? '' : 's'}${modelFallbackCount ? `, ${modelFallbackCount} standalone fallback` : ''}${modelFailed ? `, ${modelFailed} failed` : ''}). ` : '. ')
@@ -6555,12 +6798,19 @@ setInterval(() => {
       await Promise.all([sceneBuild, modelPreload, prewarmRoadLines()]);
       Loader.set('scene', 1, 'Building buildings…');
       Loader.set('models', 1, 'Almost there…');
+      await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));   // let the label paint before the next heavy step
+      try { prepareTraffic(); } catch (err) { console.warn('Traffic preparation:', err); }
+      await warmWorld();                       // draw every 3D object once so the first zoom-in doesn't stall
       map.triggerRepaint();
       await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));   // let the first full frame draw
     } catch (err) {
       console.warn('Opening load:', err);
     } finally {
       Loader.done();
+      try {                                    // diagnostics: report any main-thread stall over 250 ms, with the zoom it happened at
+        new PerformanceObserver(list => { for (const e of list.getEntries()) if (e.duration > 250)
+          console.warn(`Long task: ${Math.round(e.duration)} ms at zoom ${map.getZoom().toFixed(2)}`); }).observe({ entryTypes: ['longtask'] });
+      } catch (_) { /* longtask is not available in every browser */ }
       prewarmSeasonalTextures(map);            // other seasons' textures, only once the viewer is usable
     }
   }
