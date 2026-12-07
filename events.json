@@ -96,14 +96,6 @@
       "zoom": 16
     },
     {
-      "title": "European larch introduced to the Dunkeld estate",
-      "from_year": 1738,
-      "text": "European larch trees were introduced to the Dunkeld estate. The trees were among the earliest examples of European larch cultivation in Britain. Their successful growth helped establish the Atholl estate's reputation for experimental forestry and introduced a tree species that would become widespread in Scottish plantations. Some of the earliest surviving larches are still associated with Dunkeld.",
-      "lon": -3.60004,
-      "lat": 56.56708,
-      "zoom": 14
-    },
-    {
       "title": "Bonnie Prince Charlie visits Dunkeld",
       "from_year": 1745,
       "text": "During the Jacobite Rising of 1745, Charles Edward Stuart travelled south towards Edinburgh. Local historical research records that he was entertained at Dunkeld House by William, Marquis of Tullibardine, brother of the Duke of Atholl. Niel Gow was reportedly among the musicians who performed for the Prince during his visit.",
@@ -112,28 +104,10 @@
       "zoom": 14
     },
     {
-      "title": "The Hermitage established",
-      "from_year": 1757,
-      "to_year": 1758,
-      "text": "A summerhouse and retreat was constructed above the Black Linn Falls on the River Braan as part of the developing Atholl estate landscape. Designed as a place of contemplation and leisure, the building gave the surrounding woodland its name: The Hermitage. The wider landscape was developed with carefully arranged paths, trees and viewpoints.",
-      "lon": -3.61401,
-      "lat": 56.55748,
-      "zoom": 16
-    },
-    {
       "title": "East Ferry disaster",
       "from_year": 1766,
       "text": "A ferry crossing of the River Tay downstream from Little Dunkeld Church capsized while carrying thirteen passengers and four horses. Six people drowned. The accident illustrated the dangers of crossing the Tay by ferry and became part of the history behind the eventual construction of a permanent bridge at Dunkeld.",
       "zoom": 15
-    },
-    {
-      "title": "Ossian's Hall constructed",
-      "from_year": 1782,
-      "to_year": 1783,
-      "text": "The original Hermitage summerhouse was replaced by the elaborate Ossian's Hall. Designed as an ornamental folly overlooking the Black Linn Falls, its interior incorporated mirrors, paintings and ingenious moving panels. A concealed mechanism caused a large painting of Ossian to slide away, revealing the spectacular waterfall beyond. The building became a celebrated attraction for visitors to the area.",
-      "lon": -3.61401,
-      "lat": 56.55748,
-      "zoom": 16
     },
     {
       "title": "Construction of Dunkeld Bridge",
@@ -178,14 +152,6 @@
       "zoom": 17
     },
     {
-      "title": "Ossian's Hall damaged by explosives",
-      "from_year": 1869,
-      "text": "Part of Ossian's Hall at The Hermitage was blown up using gunpowder. The building was subsequently left to deteriorate. The National Trust for Scotland considers the destruction likely to have been a protest against the bridge tolls imposed by the Duke of Atholl, although the precise motive is not certain.",
-      "lon": -3.61401,
-      "lat": 56.55748,
-      "zoom": 16
-    },
-    {
       "title": "Dunkeld Bridge tolls abolished",
       "from_year": 1879,
       "text": "After decades of resentment and repeated protests, toll collection on Dunkeld Bridge finally came to an end when the bridge passed into the control of the County Roads Authority. The removal of tolls ended a long-running source of conflict between the local population and the Atholl estate.",
@@ -201,23 +167,6 @@
       "lon": -3.6113,
       "lat": 56.5651,
       "zoom": 15
-    },
-    {
-      "title": "The Hermitage donated to the National Trust for Scotland",
-      "from_year": 1943,
-      "text": "The 8th Duchess of Atholl donated Ossian's Hall and approximately 33 acres of woodland along the River Braan to the National Trust for Scotland. The donation helped protect the historic landscape and secure the future of one of Dunkeld's most recognisable natural and architectural attractions.",
-      "lon": -3.61401,
-      "lat": 56.55748,
-      "zoom": 15
-    },
-    {
-      "title": "Restoration of Ossian's Hall",
-      "from_year": 1951,
-      "to_year": 1952,
-      "text": "Following its acquisition by the National Trust for Scotland, Ossian's Hall was salvaged and restored after decades of neglect and damage. The building was simplified compared with its original elaborate interior, but its role as a viewing point overlooking the Black Linn Falls was preserved.",
-      "lon": -3.61401,
-      "lat": 56.55748,
-      "zoom": 16
     }
   ]
 }

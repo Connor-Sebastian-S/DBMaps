@@ -18,6 +18,12 @@ export function padBounds(b, deg) {
   return [b[0] - deg, b[1] - deg, b[2] + deg, b[3] + deg];
 }
 
+// The same rectangle grown by `metres` on every side.
+export function padBoundsM(b, metres) {
+  const lat0 = (b[1] + b[3]) / 2, dLon = metres / (M_PER_DEG_LON_EQ * Math.cos(lat0 * Math.PI / 180)), dLat = metres / M_PER_DEG_LAT;
+  return [b[0] - dLon, b[1] - dLat, b[2] + dLon, b[3] + dLat];
+}
+
 export function inBounds([lon, lat], b) {
   return lon >= b[0] && lon <= b[2] && lat >= b[1] && lat <= b[3];
 }

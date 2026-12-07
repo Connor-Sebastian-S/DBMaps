@@ -14,6 +14,13 @@
 // crop in summer, stubble in autumn, bare ploughed ground and frost in winter.
 //
 // Nothing here touches the DOM, so it can be tested on its own (see fieldPatternPixels).
+//
+// Loading the textures (createFieldTextureManager, at the bottom): MapLibre asks for a pattern image while it is building
+// a tile, and a pattern that is late or missing at that moment either draws as flat colour or makes the tile rebuild
+// when the image arrives. So the viewer hands the manager the set of looks that actually occur in the data and has it
+// (1) add the opening season's images before the first tile is built, (2) add the other seasons in idle slices, and
+// (3) guarantee a season's images exist before the layer is switched to it. Generating on demand from
+// `styleimagemissing` is kept only as a last-resort fallback, and is counted so it is visible in diagnostics.
 
 export const FIELD_SIZE = 128;
 export const FIELD_SEASONS = ['spring', 'summer', 'autumn', 'winter'];
@@ -37,13 +44,13 @@ export const FIELD_CROPS = {
   } },
   // Cereals germinate as sparse shoots, ripen to a dense golden crop, then leave stubble.
   barley: { weight: 3, type: 'drills', spacing: 5, tram: true, seasons: {
-    spring: { type: 'seedlings', base: '#765d40', plant: ['#75a947', '#8abb52', '#a0c968'], plantSpacing: 10, plantSize: 1.0, tramColour: '#71583b' },
+    spring: { type: 'seedlings', rowSpacing: 8, markDensity: 3.0, base: '#765d40', plant: ['#75a947', '#8abb52', '#a0c968'], plantSpacing: 10, plantSize: 1.0, tramColour: '#71583b' },
     summer: { type: 'drills', base: '#9b8847', width: 0.72, lines: ['#c7ae50', '#d8c36a', '#b99b42', '#dfc979'], tramColour: '#8a783e' },
     autumn: { type: 'stubble', base: '#97825e', straw: ['#c7ad70', '#d6c18b', '#b89b61'], stubbleSpacing: 5.5, stubbleHeight: 2.0, soilSpeckle: 0.08 },
     winter: { type: 'mud', base: '#5d4935', ridge: '#796149', furrow: '#403126', clods: ['#6b553d', '#49382a'], puddles: 13, remnants: ['#a18b62'], remnantCount: 28 },
   } },
   oats: { weight: 2, type: 'drills', spacing: 5, tram: true, seasons: {
-    spring: { type: 'seedlings', base: '#786741', plant: ['#7eae4e', '#94c15b', '#a8cf76'], plantSpacing: 10, plantSize: 1.0, tramColour: '#705d3a' },
+    spring: { type: 'seedlings', rowSpacing: 8, markDensity: 3.0, base: '#786741', plant: ['#7eae4e', '#94c15b', '#a8cf76'], plantSpacing: 10, plantSize: 1.0, tramColour: '#705d3a' },
     summer: { type: 'drills', base: '#a39650', width: 0.70, lines: ['#d0c276', '#c1b365', '#e0d18a', '#b2ad5a'], tramColour: '#918743' },
     autumn: { type: 'stubble', base: '#a09170', straw: ['#d4c394', '#e0d2a6', '#bda77a'], stubbleSpacing: 6.0, stubbleHeight: 1.8, soilSpeckle: 0.07 },
     winter: { type: 'mud', base: '#61503b', ridge: '#79664b', furrow: '#443629', clods: ['#705b43', '#4d3d2e'], puddles: 12, remnants: ['#a99a75'], remnantCount: 22 },
@@ -82,6 +89,33 @@ export const FIELD_CROPS = {
     autumn: { type: 'patches', base: '#776a46', blobs: ['#907b4b', '#6c593b', '#9d8b54'], blades: ['#8a7c49', '#a09359'], blobCount: 27, bladeCount: 150, bladeLength: 0.7 },
     winter: { type: 'mud', base: '#665743', ridge: '#817057', furrow: '#493d30', clods: ['#756247', '#524431'], puddles: 15, grassTufts: ['#78805a', '#96916d'], tuftCount: 65, frost: 0.10 },
   } },
+  // ---- Before the Improvement (see FIELD_ERA_CUT): broad rig-and-furrow ridges carrying oats and bere (the old Scots
+  // barley), and rough outfield grazing. weight 0 = never chosen at random, only reached through earlyLookCrop().
+  // `marks` are drawn along the ridge crests only: seedlings, ripe crop, stubble or weeds.
+  rigOats: { weight: 0, type: 'rig', seasons: {
+    spring: { type: 'rig', spacing: 28, base: '#6f5a3b', ridge: '#86694a', furrow: '#4a3626', clods: ['#7a5f42', '#5b4630'], marks: { kind: 'seedlings', colours: ['#7eae4e', '#94c15b'], spacing: 3.4, band: 0.42 } },
+    summer: { type: 'rig', spacing: 28, base: '#7d7b45', ridge: '#8a8446', furrow: '#3f3a24', clods: ['#7d7a45'], marks: { kind: 'ripe', colours: ['#a9a85a', '#c2b768', '#98a050'], spacing: 0.9, band: 0.5 } },
+    autumn: { type: 'rig', spacing: 28, base: '#8a7a55', ridge: '#8f7d56', furrow: '#4a3b2a', clods: ['#7c6a49'], marks: { kind: 'stubble', colours: ['#d4c394', '#bda77a'], spacing: 2.4, band: 0.5 } },
+    winter: { type: 'rig', spacing: 28, base: '#5f503b', ridge: '#6d5a42', furrow: '#35291f', clods: ['#6a5842', '#4a3b2d'], wet: ['#4f5a5c'], frost: 0.08 },
+  } },
+  rigBere: { weight: 0, type: 'rig', seasons: {
+    spring: { type: 'rig', spacing: 28, base: '#715c3d', ridge: '#8a6d4c', furrow: '#4a3626', clods: ['#7a5f42', '#5b4630'], marks: { kind: 'seedlings', colours: ['#86b857', '#9cc867'], spacing: 3.4, band: 0.42 } },
+    summer: { type: 'rig', spacing: 28, base: '#8d8445', ridge: '#968a48', furrow: '#403a25', clods: ['#8a8244'], marks: { kind: 'ripe', colours: ['#c9b868', '#bba85a', '#d6c57a'], spacing: 0.9, band: 0.5 } },
+    autumn: { type: 'rig', spacing: 28, base: '#8c7c58', ridge: '#927f58', furrow: '#4a3b2a', clods: ['#7c6a49'], marks: { kind: 'stubble', colours: ['#cdb988', '#b8a06f'], spacing: 2.6, band: 0.5 } },
+    winter: { type: 'rig', spacing: 28, base: '#5f503b', ridge: '#6d5a42', furrow: '#35291f', clods: ['#6a5842', '#4a3b2d'], wet: ['#4f5a5c'], frost: 0.08 },
+  } },
+  rigPlough: { weight: 0, type: 'rig', seasons: {
+    spring: { type: 'rig', spacing: 28, base: '#6f533a', ridge: '#8a6b47', furrow: '#4b3828', clods: ['#806144', '#5f472f'] },
+    summer: { type: 'rig', spacing: 28, base: '#76704a', ridge: '#7a7046', furrow: '#433a27', clods: ['#7c7048'], marks: { kind: 'weeds', colours: ['#8a8d4a', '#a09a52', '#6f8a46'], spacing: 6, band: 0.5 } },
+    autumn: { type: 'rig', spacing: 28, base: '#5f4934', ridge: '#7c6048', furrow: '#3d2f22', clods: ['#71553a', '#4c3928'] },
+    winter: { type: 'rig', spacing: 28, base: '#514333', ridge: '#665440', furrow: '#33291f', clods: ['#66513d', '#45372b'], wet: ['#4f5a5c'], frost: 0.08 },
+  } },
+  outfield: { weight: 0, type: 'patches', seasons: {
+    spring: { type: 'patches', base: '#7f9a56', blobs: ['#8aa561', '#6c8c47', '#9bb26a', '#6a7d45'], blades: ['#6f8f4a', '#98ad62'], blobCount: 36, bladeCount: 230, bladeLength: 1.1 },
+    summer: { type: 'patches', base: '#718a49', blobs: ['#7f9a52', '#5d7a3e', '#8c9c55', '#9b9150', '#566f38'], blades: ['#5e7f40', '#8aa056'], blobCount: 42, bladeCount: 260, bladeLength: 1.25, flowers: ['#d8c7e0', '#f0e29a'] },
+    autumn: { type: 'patches', base: '#8f8250', blobs: ['#9a8548', '#7d6a3a', '#b09450', '#858a4e'], blades: ['#7d7442', '#a89a5c'], blobCount: 34, bladeCount: 170, bladeLength: 0.8 },
+    winter: { type: 'mud', base: '#7a6f58', furrows: false, clods: ['#6e5f4a', '#938771'], puddles: 28, grassTufts: ['#767d55', '#8f8d67'], tuftCount: 120, frost: 0.12 },
+  } },
 };
 const ARABLE = ['plough', 'barley', 'oats', 'potatoes', 'roots'];
 const CROP_SYNONYMS = {
@@ -94,8 +128,6 @@ const CROP_SYNONYMS = {
 
 // ---- small helpers
 const hexRGB = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
-const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
-const scale = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
 const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
 function hashString(str) {
   let h = 2166136261 >>> 0;
@@ -152,7 +184,19 @@ function nearestDirection(deg) {
   return best;
 }
 
-// -> { crop, dir } for a GeoJSON feature. Deterministic.
+// ---- the two eras of looks
+// Before the Improvement, Highland-fringe arable was oats and bere on broad rig-and-furrow ridges, with rough outfield
+// grazing; potatoes and turnips were not yet field crops (they become so over the 1750s-70s). FIELD_ERA_CUT is the year the
+// improved looks take over. A feature can override this: `crop_early` names what it grew before the cut, and
+// `crop_era: fixed` keeps its one look throughout.
+export const FIELD_ERA_CUT = 1760;
+export const fieldEraAt = year => (year < FIELD_ERA_CUT ? 'early' : 'improved');
+const EARLY_RULE_CROP = { potatoes: 'oats', roots: 'fallow' };                       // what the field was *doing* before the cut
+const EARLY_LOOK = { plough: 'rigPlough', barley: 'rigBere', oats: 'rigOats', pasture: 'outfield' };   // how that is drawn
+export const earlyRuleCrop = crop => EARLY_RULE_CROP[crop] || crop;
+export const earlyLookCrop = ruleCrop => EARLY_LOOK[ruleCrop] || ruleCrop;
+
+// -> { crop, dir, earlyCrop, earlyLook } for a GeoJSON feature. Deterministic.
 export function pickFieldLook(feature) {
   const props = feature.properties || {}, ring = outerRing(feature.geometry);
   const centre = ring && ring.length ? ring[0] : [0, 0];
@@ -160,7 +204,7 @@ export function pickFieldLook(feature) {
   let crop = CROP_SYNONYMS[String(props.crop ?? '').trim().toLowerCase()];
   if (crop === 'arable') crop = ARABLE[Math.floor(rnd() * ARABLE.length)];
   if (!crop) {
-    const names = Object.keys(FIELD_CROPS), total = names.reduce((s, n) => s + FIELD_CROPS[n].weight, 0);
+    const names = Object.keys(FIELD_CROPS).filter(n => FIELD_CROPS[n].weight > 0), total = names.reduce((s, n) => s + FIELD_CROPS[n].weight, 0);
     let r = rnd() * total;
     crop = names.find(n => (r -= FIELD_CROPS[n].weight) <= 0) || names[0];
   }
@@ -168,7 +212,13 @@ export function pickFieldLook(feature) {
   let deg;
   if (props.row_bearing != null && props.row_bearing !== '' && Number.isFinite(bearing)) deg = 90 - bearing;
   else deg = polygonAxisDeg(ring) + (rnd() < 1 / 6 ? 90 : 0);
-  return { crop, dir: nearestDirection(deg) };
+  let earlyCrop = crop;
+  const fixed = String(props.crop_era ?? '').trim().toLowerCase() === 'fixed';
+  if (!fixed) {
+    const given = CROP_SYNONYMS[String(props.crop_early ?? '').trim().toLowerCase()];
+    earlyCrop = given && given !== 'arable' ? given : earlyRuleCrop(crop);
+  }
+  return { crop, dir: nearestDirection(deg), earlyCrop, earlyLook: fixed ? crop : earlyLookCrop(earlyCrop) };
 }
 export const fieldKey = (crop, dir) => `${crop}:${dir}`;
 export const fieldBaseColour = (crop, season) => {
@@ -177,30 +227,47 @@ export const fieldBaseColour = (crop, season) => {
 };
 
 // ---- drawing
+// Palettes are parsed from hex once (the spec arrays are module constants, so they can be keyed by identity).
+const paletteCache = new WeakMap();
+const palette = arr => { let p = paletteCache.get(arr); if (!p) { p = arr.map(hexRGB); paletteCache.set(arr, p); } return p; };
+
 function makeCanvas() {
   const n = FIELD_SIZE * FIELD_SIZE;
   return { r: new Float32Array(n), g: new Float32Array(n), b: new Float32Array(n), a: new Float32Array(n) };
 }
-function over(c, i, col, a) {              // straight-alpha "source over"
+function overRGB(c, i, r, g, b, a) {         // straight-alpha "source over", no allocation
   if (a <= 0) return;
-  const da = c.a[i], oa = a + da * (1 - a);
-  c.r[i] = (col[0] * a + c.r[i] * da * (1 - a)) / oa;
-  c.g[i] = (col[1] * a + c.g[i] * da * (1 - a)) / oa;
-  c.b[i] = (col[2] * a + c.b[i] * da * (1 - a)) / oa;
+  const da = c.a[i];
+  if (da === 0) { c.r[i] = r; c.g[i] = g; c.b[i] = b; c.a[i] = a; return; }
+  const oa = a + da * (1 - a), k = da * (1 - a);
+  c.r[i] = (r * a + c.r[i] * k) / oa;
+  c.g[i] = (g * a + c.g[i] * k) / oa;
+  c.b[i] = (b * a + c.b[i] * k) / oa;
   c.a[i] = oa;
 }
-// A soft ellipse, drawn again offset by one tile so it wraps over the edges.
+const over = (c, i, col, a) => overRGB(c, i, col[0], col[1], col[2], a);
+// A soft ellipse, drawn again offset by one tile so it wraps over the edges (this is what makes every look tile).
 function blob(c, cx, cy, rx, ry, rot, col, alpha) {
-  const S = FIELD_SIZE, reach = Math.max(rx, ry) + 1, cs = Math.cos(rot), sn = Math.sin(rot);
-  for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
-    const X = cx + ox, Y = cy + oy;
-    if (X < -reach || X > S + reach || Y < -reach || Y > S + reach) continue;
-    for (let y = Math.max(0, Math.floor(Y - reach)); y <= Math.min(S - 1, Math.ceil(Y + reach)); y++)
-      for (let x = Math.max(0, Math.floor(X - reach)); x <= Math.min(S - 1, Math.ceil(X + reach)); x++) {
-        const px = x + 0.5 - X, py = y + 0.5 - Y;
-        const u = (px * cs + py * sn) / rx, v = (-px * sn + py * cs) / ry, d = Math.hypot(u, v);
-        if (d < 1) over(c, y * S + x, col, alpha * smooth(1, 0.55, d));
+  const S = FIELD_SIZE, reach = Math.max(rx, ry) + 1, cs = Math.cos(rot), sn = Math.sin(rot), irx = 1 / rx, iry = 1 / ry;
+  const cr = col[0], cg = col[1], cb = col[2];
+  for (const ox of [-S, 0, S]) {
+    const X = cx + ox;
+    if (X < -reach || X > S + reach) continue;
+    for (const oy of [-S, 0, S]) {
+      const Y = cy + oy;
+      if (Y < -reach || Y > S + reach) continue;
+      const y0 = Math.max(0, Math.floor(Y - reach)), y1 = Math.min(S - 1, Math.ceil(Y + reach));
+      const x0 = Math.max(0, Math.floor(X - reach)), x1 = Math.min(S - 1, Math.ceil(X + reach));
+      for (let y = y0; y <= y1; y++) {
+        const py = y + 0.5 - Y;
+        for (let x = x0; x <= x1; x++) {
+          const px = x + 0.5 - X, u = (px * cs + py * sn) * irx, v = (-px * sn + py * cs) * iry, d2 = u * u + v * v;
+          if (d2 >= 1) continue;
+          const t = Math.min(1, (1 - Math.sqrt(d2)) / 0.45);          // smooth(1, 0.55, d)
+          overRGB(c, y * S + x, cr, cg, cb, alpha * t * t * (3 - 2 * t));
+        }
       }
+    }
   }
 }
 // Which stripe a pixel is in, for rows running along `dir`: M image-pixel units per stripe along the cross direction.
@@ -208,21 +275,41 @@ function rowGeometry(dir, targetSpacing) {
   const len = Math.hypot(dir.dx, dir.dy);
   let M = 8, best = 1e9;
   for (const m of [4, 8, 16, 32, 64, 128]) { const d = Math.abs(m / len - targetSpacing); if (d < best) { best = d; M = m; } }
+  const S = FIELD_SIZE;
   return { M, at: (x, y) => {
-    const g = (((dir.dy * x - dir.dx * y) % FIELD_SIZE) + FIELD_SIZE) % FIELD_SIZE;   // constant along the rows, periodic in the tile
+    const g = (((dir.dy * x - dir.dx * y) % S) + S) % S;   // constant along the rows, periodic in the tile
     const i = Math.floor(g / M);
     return { i, u: (g - i * M) / M };
   } };
 }
 
-// Centre of a repeated plant/stubble mark in a row. Coordinates wrap in blob(), so marks
-// crossing a tile edge remain seamless.
-function rowPoint(dir, alongDot, crossDistance) {
-  const l2 = dir.dx * dir.dx + dir.dy * dir.dy;
-  return {
-    x: (dir.dx * alongDot + dir.dy * crossDistance) / l2,
-    y: (dir.dy * alongDot - dir.dx * crossDistance) / l2,
-  };
+// The looks were tuned by eye while every mark was being drawn two to four times over (see forEachRowMark), so the spacings
+// in FIELD_CROPS undershoot what is on screen. These factors bring the single-pass marks back to the established coverage,
+// measured against the old output on axis-aligned rows; and now every row direction gets the same density.
+const MARK_DENSITY = { seedlings: 1.5, stubble: 2.6, leafy: 2.1 };
+
+// Visits every mark of a row-planted look (seedlings, leafy plants, stubble) exactly once.
+//
+// Row r is the line  dy*x - dx*y = r*M + M/2  (mod 128). On the repeating tile that line is a closed loop, and its length is
+// exactly 128 * |dir| pixels, so as long as a whole number of marks is spaced round it, the rows continue across the tile
+// edge without a gap or a doubled mark. (The old version stepped by the raw plant spacing along a longer-than-one-period
+// range, so most tiles had a pile-up of plants on one edge and a gap on the other: a visible seam on every repeat.)
+function forEachRowMark(dir, row, spacing, rnd, alongJitter, crossJitter, cb, rowShift = 0.5) {
+  const S = FIELD_SIZE, len = Math.hypot(dir.dx, dir.dy), l2 = len * len;
+  const period = S * len, count = Math.max(2, Math.round(period / spacing)), step = period / count;
+  const ux = dir.dx / len, uy = dir.dy / len;
+  const rows = Math.max(1, Math.round(S / row.M));
+  for (let r = 0; r < rows; r++) {
+    const g = r * row.M + row.M * rowShift;
+    const x0 = dir.dy * g / l2, y0 = -dir.dx * g / l2;            // a point on this row
+    const phase = rnd() * step;                                    // each row starts at its own offset, so marks do not line up in columns
+    for (let n = 0; n < count; n++) {
+      const along = n * step + phase + (rnd() - 0.5) * alongJitter, across = (rnd() - 0.5) * crossJitter;
+      let x = x0 + ux * along - uy * across, y = y0 + uy * along + ux * across;
+      x = ((x % S) + S) % S; y = ((y % S) + S) % S;
+      cb(x, y, r, n);
+    }
+  }
 }
 
 // Straight-alpha RGBA bytes (128 x 128) for one field look in one season.
@@ -231,133 +318,123 @@ export function fieldPatternPixels(crop, dirIndex, season) {
   const type = spec.type || def.type, dir = FIELD_DIRECTIONS[dirIndex] || FIELD_DIRECTIONS[0];
   const seed = hashString(`${crop}|${dirIndex}|${season}`), rnd = mulberry(seed);
   const pick = a => a[Math.floor(rnd() * a.length)], range = (a, b) => a + (b - a) * rnd();
+  const pickCol = a => pick(palette(a));
   const c = makeCanvas();
+  const heading = Math.atan2(dir.dy, dir.dx);
 
   if (type === 'soil' || type === 'mud') {
     // Fully cover the polygon with textured earth; season-specific base colours make
     // cultivated soil distinctly different from growing crops and green pasture.
-    const base = hexRGB(spec.base), ridge = hexRGB(spec.ridge || spec.base), furrow = hexRGB(spec.furrow || spec.base);
+    const ridge = hexRGB(spec.ridge || spec.base), furrow = hexRGB(spec.furrow || spec.base);
     const row = rowGeometry(dir, spec.spacing || def.spacing || 10);
-    const roughness = spec.roughness ?? (type === 'mud' ? 0.25 : 0.17);
+    const roughness = spec.roughness ?? (type === 'mud' ? 0.25 : 0.17), flat = spec.furrows === false;
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const { u } = row.at(x + 0.5, y + 0.5);
-      const profile = spec.furrows === false ? 0.5 : 0.5 - 0.5 * Math.cos(2 * Math.PI * u);
-      let col = mix(furrow, ridge, profile * 0.42 + 0.18);
-      const n = (hash2(x, y, seed + 11) - 0.5) * 2;
-      col = scale(col, 1 + n * roughness + (hash2(x >> 2, y >> 2, seed + 17) - 0.5) * 0.16);
-      over(c, y * S + x, col, 1);
+      const profile = flat ? 0.5 : 0.5 - 0.5 * Math.cos(2 * Math.PI * row.at(x + 0.5, y + 0.5).u);
+      const k = profile * 0.42 + 0.18;
+      const sc = 1 + (hash2(x, y, seed + 11) - 0.5) * 2 * roughness + (hash2(x >> 2, y >> 2, seed + 17) - 0.5) * 0.16;
+      const i = y * S + x;
+      c.r[i] = (furrow[0] + (ridge[0] - furrow[0]) * k) * sc; c.g[i] = (furrow[1] + (ridge[1] - furrow[1]) * k) * sc;
+      c.b[i] = (furrow[2] + (ridge[2] - furrow[2]) * k) * sc; c.a[i] = 1;
     }
+    const clods = palette(spec.clods || [spec.base]);
     for (let n = 0; n < (type === 'mud' ? 145 : 115); n++)
-      blob(c, rnd() * S, rnd() * S, range(0.7, 2.6), range(0.6, 1.8), rnd() * Math.PI,
-        hexRGB(pick(spec.clods || [spec.base])), range(0.18, 0.46));
+      blob(c, rnd() * S, rnd() * S, range(0.7, 2.6), range(0.6, 1.8), rnd() * Math.PI, pick(clods), range(0.18, 0.46));
     if (type === 'mud') {
       // Shallow puddles and wet patches, kept subtle so the field still reads as earth.
       for (let n = 0; n < (spec.puddles || 12); n++)
-        blob(c, rnd() * S, rnd() * S, range(2.5, 7.5), range(1.4, 4.2), rnd() * Math.PI,
-          [91, 103, 103], range(0.10, 0.24));
+        blob(c, rnd() * S, rnd() * S, range(2.5, 7.5), range(1.4, 4.2), rnd() * Math.PI, [91, 103, 103], range(0.10, 0.24));
       if (spec.grassTufts) for (let n = 0; n < (spec.tuftCount || 50); n++)
-        blob(c, rnd() * S, rnd() * S, range(1.2, 2.4), range(0.5, 0.9), rnd() * Math.PI,
-          hexRGB(pick(spec.grassTufts)), range(0.42, 0.72));
+        blob(c, rnd() * S, rnd() * S, range(1.2, 2.4), range(0.5, 0.9), rnd() * Math.PI, pickCol(spec.grassTufts), range(0.42, 0.72));
     }
     // A little leftover haulm or stubble in recently harvested root fields.
     if (spec.remnants) for (let n = 0; n < (spec.remnantCount || 40); n++)
-      blob(c, rnd() * S, rnd() * S, range(0.7, 1.8), range(0.5, 1.1), rnd() * Math.PI,
-        hexRGB(pick(spec.remnants)), range(0.28, 0.60));
+      blob(c, rnd() * S, rnd() * S, range(0.7, 1.8), range(0.5, 1.1), rnd() * Math.PI, pickCol(spec.remnants), range(0.28, 0.60));
   } else if (type === 'seedlings' || type === 'leafy' || type === 'stubble') {
     // Row crops are deliberately discontinuous: seedlings, mature leaf clusters, or the
     // short cut stalks left after harvest, with earth visible between the plants.
-    const spacing = spec.plantSpacing || spec.stubbleSpacing || 10;
-    const row = rowGeometry(dir, spec.spacing || def.spacing || (type === 'stubble' ? 5 : 10));
-    const count = Math.max(1, Math.ceil(S / row.M));
-    const len = Math.hypot(dir.dx, dir.dy);
-    // Project the complete tile onto the row and cross-row axes. Diagonal rows span
-    // more than 128 projected units, so using only 0..128 would leave large gaps.
-    const alongMin = Math.min(0, dir.dx * S) + Math.min(0, dir.dy * S) - spacing * len;
-    const alongMax = Math.max(0, dir.dx * S) + Math.max(0, dir.dy * S) + spacing * len;
-    const crossMin = Math.min(0, dir.dy * S) + Math.min(0, -dir.dx * S);
-    const crossMax = Math.max(0, dir.dy * S) + Math.max(0, -dir.dx * S);
-    const alongStep = spacing * len;
-    for (let r = 0; r < count; r++) {
-      const baseCross = r * row.M + row.M * 0.5;
-      const kMin = Math.floor((crossMin - baseCross) / S), kMax = Math.ceil((crossMax - baseCross) / S);
-      for (let k = kMin; k <= kMax; k++) {
-        const cross = baseCross + k * S;
-        for (let along = alongMin; along <= alongMax; along += alongStep) {
-        const jitter = (rnd() - 0.5) * (type === 'stubble' ? 1.4 : 2.2) * len;
-        const pt = rowPoint(dir, along + jitter, cross + (rnd() - 0.5) * 1.2);
-        if (type === 'stubble') {
-          const col = hexRGB(pick(spec.straw || ['#c5ad78', '#d5c28e']));
-          blob(c, pt.x, pt.y, range(0.45, 0.8), spec.stubbleHeight || 1.8,
-            Math.atan2(dir.dy, dir.dx) + (rnd() - 0.5) * 0.45, col, range(0.55, 0.9));
-          if (rnd() < 0.18) blob(c, pt.x + range(-1.2, 1.2), pt.y + range(-1.2, 1.2), 0.7, 0.7, 0, col, 0.45);
-        } else if (type === 'seedlings') {
-          const col = hexRGB(pick(spec.plant || ['#83b653', '#9ac76a']));
-          const size = spec.plantSize || 1;
-          blob(c, pt.x, pt.y, size * 0.72, size * 0.40, Math.atan2(dir.dy, dir.dx), col, 0.82);
-          blob(c, pt.x + dir.dy * 0.55, pt.y - dir.dx * 0.55, size * 0.52, size * 0.32, Math.atan2(dir.dy, dir.dx) + 0.5, col, 0.72);
-          blob(c, pt.x - dir.dy * 0.45, pt.y + dir.dx * 0.45, size * 0.5, size * 0.3, Math.atan2(dir.dy, dir.dx) - 0.5, col, 0.72);
-        } else {
-          const col = hexRGB(pick(spec.leaf || ['#568b43', '#70a653']));
-          const size = spec.plantSize || 2.5;
-          const leafCount = spec.foliage > 0.85 ? 5 : 3;
-          for (let k = 0; k < leafCount; k++) {
-            const a = (Math.PI * 2 * k / leafCount) + rnd() * 0.35;
-            blob(c, pt.x + Math.cos(a) * size * 0.42, pt.y + Math.sin(a) * size * 0.42,
-              size * 0.78, size * 0.30, a, scale(col, 0.85 + rnd() * 0.3), spec.foliage || 0.82);
-          }
-        }
+    const spacing = (spec.plantSpacing || spec.stubbleSpacing || 10) / (spec.markDensity || MARK_DENSITY[type]);
+    const row = rowGeometry(dir, spec.rowSpacing || spec.spacing || def.spacing || (type === 'stubble' ? 5 : 10));
+    const alongJitter = type === 'stubble' ? 1.4 : 2.2;
+    forEachRowMark(dir, row, spacing, rnd, alongJitter, 1.2, (x, y) => {
+      if (type === 'stubble') {
+        const col = pickCol(spec.straw || ['#c5ad78', '#d5c28e']);
+        blob(c, x, y, range(0.45, 0.8), spec.stubbleHeight || 1.8, heading + (rnd() - 0.5) * 0.45, col, range(0.55, 0.9));
+        if (rnd() < 0.18) blob(c, x + range(-1.2, 1.2), y + range(-1.2, 1.2), 0.7, 0.7, 0, col, 0.45);
+      } else if (type === 'seedlings') {
+        // Short dashes lying along the row (not round dots), so the drill lines read as lines.
+        const col = pickCol(spec.plant || ['#83b653', '#9ac76a']), size = spec.plantSize || 1, dash = Math.min(2.2, 0.8 + size * 0.7);
+        blob(c, x, y, size * dash, size * 0.40, heading, col, 0.82);
+        blob(c, x + dir.dy * 0.45, y - dir.dx * 0.45, size * dash * 0.6, size * 0.30, heading + 0.35, col, 0.7);
+        blob(c, x - dir.dy * 0.4, y + dir.dx * 0.4, size * dash * 0.55, size * 0.28, heading - 0.35, col, 0.7);
+      } else {
+        const col = pickCol(spec.leaf || ['#568b43', '#70a653']), size = spec.plantSize || 2.5;
+        const leafCount = spec.foliage > 0.85 ? 5 : 3;
+        for (let k = 0; k < leafCount; k++) {
+          const a = (Math.PI * 2 * k / leafCount) + rnd() * 0.35, shade = 0.85 + rnd() * 0.3;
+          blob(c, x + Math.cos(a) * size * 0.42, y + Math.sin(a) * size * 0.42, size * 0.78, size * 0.30, a,
+            [col[0] * shade, col[1] * shade, col[2] * shade], spec.foliage || 0.82);
         }
       }
-    }
-  } else if (type === 'ridges') {
+    });
+  } else if (type === 'ridges' || type === 'rig') {
     const row = rowGeometry(dir, spec.spacing || def.spacing || 9);
     const ridge = hexRGB(spec.ridge), furrow = hexRGB(spec.furrow);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const { i, u } = row.at(x + 0.5, y + 0.5), at = y * S + x;
       const profile = 0.5 - 0.5 * Math.cos(2 * Math.PI * u);                       // 0 in the furrow, 1 on the crest
-      let col = mix(furrow, ridge, profile);
-      col = scale(col, (1 + (hash2(i, 1, seed) - 0.5) * 0.12) * (1 + 0.06 * Math.sin(2 * Math.PI * u)) * (1 + (hash2(x, y, seed + 3) - 0.5) * 0.12));
-      over(c, at, col, 1);
-      if (spec.canopy) {
-        const w = spec.canopy.width * 0.5, k = Math.exp(-(((u - 0.5) / w) ** 2));
-        const leaf = scale(hexRGB(spec.canopy.col), 0.82 + 0.34 * hash2(x >> 1, y >> 1, seed + 5));
-        over(c, at, leaf, spec.canopy.alpha * k * (0.8 + 0.2 * hash2(x, y, seed + 7)));
+      const sc = (1 + (hash2(i, 1, seed) - 0.5) * 0.12) * (1 + 0.06 * Math.sin(2 * Math.PI * u)) * (1 + (hash2(x, y, seed + 3) - 0.5) * 0.12);
+      c.r[at] = (furrow[0] + (ridge[0] - furrow[0]) * profile) * sc; c.g[at] = (furrow[1] + (ridge[1] - furrow[1]) * profile) * sc;
+      c.b[at] = (furrow[2] + (ridge[2] - furrow[2]) * profile) * sc; c.a[at] = 1;
+    }
+    const clods = palette(spec.clods || [spec.ridge]);
+    for (let n = 0; n < 90; n++)                                                    // clods and stones
+      blob(c, rnd() * S, rnd() * S, range(0.9, 2), range(0.7, 1.5), rnd() * Math.PI, pick(clods), range(0.4, 0.75));
+    if (type === 'rig') {
+      // Rig-and-furrow: standing water along the furrows in winter, and the crop (if any) on the crests only.
+      if (spec.wet) forEachRowMark(dir, row, 5, rnd, 3, 1.5, (x, y) => blob(c, x, y, range(2.2, 4), 1.1, heading, pickCol(spec.wet), range(0.2, 0.36)), 0);
+      const mk = spec.marks;
+      if (mk) {
+        const cols = palette(mk.colours);
+        forEachRowMark(dir, row, mk.spacing, rnd, mk.spacing * 0.8, row.M * mk.band, (x, y) => {
+          const col = pick(cols);
+          if (mk.kind === 'seedlings') blob(c, x, y, range(1.1, 1.8), 0.45, heading, col, 0.8);
+          else if (mk.kind === 'ripe') blob(c, x, y, 0.8, range(1.0, 1.5), heading + (rnd() - 0.5) * 0.5, col, 0.85);
+          else if (mk.kind === 'stubble') blob(c, x, y, 0.5, range(1.3, 1.9), heading + (rnd() - 0.5) * 0.4, col, 0.7);
+          else blob(c, x, y, range(0.8, 2), range(0.5, 1.2), rnd() * Math.PI, col, 0.6);                 // weeds
+        });
       }
     }
-    for (let n = 0; n < 90; n++)                                                    // clods and stones
-      blob(c, rnd() * S, rnd() * S, range(0.9, 2), range(0.7, 1.5), rnd() * Math.PI, hexRGB(pick(spec.clods || [spec.ridge])), range(0.4, 0.75));
   } else if (type === 'drills') {
     const row = rowGeometry(dir, def.spacing || 5);
-    const lines = spec.lines.map(hexRGB), lw = spec.width, tram = def.tram ? hexRGB(spec.tramColour || spec.lines[0]) : null;
-    const stripes = S / row.M;
+    const lines = palette(spec.lines), lw = spec.width, tram = def.tram ? hexRGB(spec.tramColour || spec.lines[0]) : null;
+    const stripes = S / row.M, tramEvery = Math.max(2, Math.round(stripes / 2));
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
       const { i, u } = row.at(x + 0.5, y + 0.5), at = y * S + x, d = Math.abs(u - 0.5);
-      if (tram && i % Math.max(2, Math.round(stripes / 2)) === 0) over(c, at, tram, 0.5 * smooth(0.46, 0.3, d));   // tramlines
+      if (tram && i % tramEvery === 0) over(c, at, tram, 0.5 * smooth(0.46, 0.3, d));   // tramlines
       const a = smooth(lw / 2, lw / 2 * 0.35, d);
       if (a > 0) {
-        const col = scale(lines[Math.floor(hash2(i, 2, seed) * lines.length)], 0.88 + 0.24 * hash2(x, y, seed + 4));
-        over(c, at, col, a * (0.78 + 0.22 * hash2(x, y, seed + 6)));
+        const col = lines[Math.floor(hash2(i, 2, seed) * lines.length)], sc = 0.88 + 0.24 * hash2(x, y, seed + 4);
+        overRGB(c, at, col[0] * sc, col[1] * sc, col[2] * sc, a * (0.78 + 0.22 * hash2(x, y, seed + 6)));
       }
     }
-    for (let n = 0; n < 120; n++) blob(c, rnd() * S, rnd() * S, range(0.7, 1.4), range(0.6, 1.1), rnd() * Math.PI, hexRGB(pick(spec.lines)), 0.35);
+    for (let n = 0; n < 120; n++) blob(c, rnd() * S, rnd() * S, range(0.7, 1.4), range(0.6, 1.1), rnd() * Math.PI, pickCol(spec.lines), 0.35);
   } else if (type === 'mown') {
     const row = rowGeometry(dir, 26), a = hexRGB(spec.bands[0]), b = hexRGB(spec.bands[1]);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-      const { i, u } = row.at(x + 0.5, y + 0.5);
-      let col = i % 2 ? b : a;
-      col = scale(col, (0.94 + 0.06 * Math.sin(2 * Math.PI * u * 6)) * (0.95 + 0.1 * hash2(x, y, seed + 2)));
-      over(c, y * S + x, col, 0.8 * smooth(0, 0.06, u) * smooth(1, 0.94, u) + 0.12);
+      const { i, u } = row.at(x + 0.5, y + 0.5), col = i % 2 ? b : a;
+      const sc = (0.94 + 0.06 * Math.sin(2 * Math.PI * u * 6)) * (0.95 + 0.1 * hash2(x, y, seed + 2));
+      overRGB(c, y * S + x, col[0] * sc, col[1] * sc, col[2] * sc, 0.8 * smooth(0, 0.06, u) * smooth(1, 0.94, u) + 0.12);
     }
-    for (let n = 0; n < 40; n++) blob(c, rnd() * S, rnd() * S, range(6, 14), range(4, 9), rnd() * Math.PI, hexRGB(pick(spec.blobs)), range(0.15, 0.3));
+    for (let n = 0; n < 40; n++) blob(c, rnd() * S, rnd() * S, range(6, 14), range(4, 9), rnd() * Math.PI, pickCol(spec.blobs), range(0.15, 0.3));
     if (spec.stubble) for (let n = 0; n < (spec.stubbleCount || 120); n++)
-      blob(c, rnd() * S, rnd() * S, range(0.5, 1.1), range(1.0, 2.0), rnd() * Math.PI, hexRGB(pick(spec.stubble)), range(0.35, 0.7));
+      blob(c, rnd() * S, rnd() * S, range(0.5, 1.1), range(1.0, 2.0), rnd() * Math.PI, pickCol(spec.stubble), range(0.35, 0.7));
   } else {                                                                          // patches: grass, meadow and rough ground
-    const blobs = spec.blobs.map(hexRGB), blades = (spec.blades || spec.blobs).map(hexRGB);
+    const blobs = palette(spec.blobs), blades = palette(spec.blades || spec.blobs);
     for (let n = 0; n < (spec.blobCount ?? 26); n++) blob(c, rnd() * S, rnd() * S, range(10, 24), range(7, 16), rnd() * Math.PI, pick(blobs), range(0.3, 0.5));
     for (let n = 0; n < (spec.smallBlobCount ?? 90); n++) blob(c, rnd() * S, rnd() * S, range(3, 7), range(2, 5), rnd() * Math.PI, pick(blobs), range(0.35, 0.55));
     const bladeCount = spec.bladeCount ?? 260, bladeLength = spec.bladeLength ?? 1;
     for (let n = 0; n < bladeCount; n++) blob(c, rnd() * S, rnd() * S, range(2.5, 5) * bladeLength, range(0.5, 0.9), -Math.PI / 2 + range(-0.8, 0.8), pick(blades), range(0.5, 0.8));
-    if (spec.flowers) for (let n = 0; n < 12; n++) blob(c, rnd() * S, rnd() * S, range(1, 1.6), range(1, 1.6), 0, hexRGB(pick(spec.flowers)), 0.9);
+    if (spec.flowers) for (let n = 0; n < 12; n++) blob(c, rnd() * S, rnd() * S, range(1, 1.6), range(1, 1.6), 0, pickCol(spec.flowers), 0.9);
   }
   if (spec.frost) for (let n = 0; n < 70; n++) blob(c, rnd() * S, rnd() * S, range(0.8, 2.2), range(0.8, 2.2), 0, [255, 255, 255], range(0.15, 0.4) * spec.frost * 2);
 
@@ -372,4 +449,66 @@ export function fieldPatternPixels(crop, dirIndex, season) {
 export function drawFieldPattern(key, season) {
   const [crop, dir] = key.split(':'), data = fieldPatternPixels(crop, Number(dir) || 0, season);
   return typeof ImageData !== 'undefined' ? new ImageData(data, FIELD_SIZE, FIELD_SIZE) : { width: FIELD_SIZE, height: FIELD_SIZE, data };
+}
+
+// ---- getting the images into the map
+export const fieldImageId = (key, season) => `field:${key}:${season}`;
+const FIELD_ID = /^field:([a-z]+):(\d+):(spring|summer|autumn|winter)$/;
+export function parseFieldImageId(id) { const m = FIELD_ID.exec(id); return m ? { key: `${m[1]}:${m[2]}`, season: m[3] } : null; }
+
+// Every distinct look (crop:direction) that the given features use.
+export const fieldKeysOf = features => [...new Set(features.flatMap(f => [f.properties?._field_key, f.properties?._field_key_early]).filter(Boolean))].sort();
+
+// hasImage(id) / addImage(id, image) are the map's own (map.hasImage, map.addImage); nothing else here knows about MapLibre.
+export function createFieldTextureManager({ hasImage, addImage, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) }) {
+  let keys = [];
+  const stats = { looks: 0, generated: 0, generatedMs: 0, fallbackHits: 0, prewarmQueued: 0, prewarmDone: 0 };
+  const add = (key, season) => {
+    const id = fieldImageId(key, season);
+    if (hasImage(id)) return false;
+    const t0 = now();
+    addImage(id, drawFieldPattern(key, season));
+    stats.generated++; stats.generatedMs += now() - t0;
+    return true;
+  };
+  const idle = cb => {
+    if (typeof requestIdleCallback === 'function') requestIdleCallback(cb, { timeout: 3000 });
+    else setTimeout(() => cb({ timeRemaining: () => 10, didTimeout: true }), 16);
+  };
+  return {
+    stats,
+    get keys() { return keys.slice(); },
+    setKeys(list) { keys = [...new Set(list)].sort(); stats.looks = keys.length; },
+    // Synchronously make sure every look has its image for `season`. Cheap once prewarmed. Returns how many it had to draw.
+    ensure(season) { let n = 0; for (const k of keys) if (add(k, season)) n++; return n; },
+    missing(season) { return keys.filter(k => !hasImage(fieldImageId(k, season))).length; },
+    // `styleimagemissing` handler: last-resort, counted so it shows up in diagnostics.
+    onMissing(id) {
+      const p = parseFieldImageId(id);
+      if (!p) return false;
+      if (add(p.key, p.season)) {
+        if (++stats.fallbackHits === 1) console.warn(`Field texture ${id} was requested before it was prepared; drew it on demand. ` +
+          'It should be in fieldTextures.keys; check that every field feature gets a _field_key.');
+      }
+      return true;
+    },
+    // Draw the images for `seasons` (in that order) in idle time, a few at a time, so no frame is held up.
+    prewarm(seasons, { sliceMs = 6 } = {}) {
+      const queue = [];
+      for (const s of seasons) for (const k of keys) if (!hasImage(fieldImageId(k, s))) queue.push([k, s]);
+      stats.prewarmQueued += queue.length;
+      return new Promise(resolve => {
+        const run = deadline => {
+          const t0 = now();
+          while (queue.length && now() - t0 < sliceMs && (deadline.didTimeout || deadline.timeRemaining() > 2)) {
+            const [k, s] = queue.shift();
+            try { add(k, s); } catch (err) { console.warn('Field texture prewarm failed:', err); }
+            stats.prewarmDone++;
+          }
+          if (queue.length) idle(run); else resolve();
+        };
+        if (queue.length) idle(run); else resolve();
+      });
+    },
+  };
 }
