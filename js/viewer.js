@@ -1,16 +1,17 @@
 // Viewer build: v22 automatic event surface placement + v21 warm window lighting.
 import * as THREE from 'three';
-import { areaBounds, padBounds, padBoundsM, inBounds, centroid, generateTrees, localiseTrees, packTreeChunk,
+import { areaBounds, padBounds, padBoundsM, buildBankLines, inBounds, centroid, generateTrees, localiseTrees, packTreeChunk,
          buildTreeMeshes, buildWater, makeWaterTest, makeCorridors, transportClass,
          planMist, riverPaths, planBoats, boatState, buildBirdMesh, planBirds, tolerantHeight,
          makeFrame, Heightfield, terrariumM, mercX, mercY,
          geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from './viewer_utils.js';
 import * as FR from './farm-rules.js';
-import { FIELD_CROPS, FIELD_SEASONS, FIELD_ERA_CUT, fieldEraAt, pickFieldLook, fieldKey, fieldKeysOf, fieldBaseColour, createFieldTextureManager } from './fields.js';
+import { buildRigLines } from './rig.js';
+import { FIELD_CROPS, FIELD_SEASONS, FIELD_DIRECTIONS, FIELD_ERA_CUT, fieldEraAt, fieldCropAt, fieldLooksOf, fieldRuleCropsOf, pickFieldLook, fieldKeysOf, fieldBaseColour, createFieldTextureManager } from './fields.js';
 
 // ============================================================ settings
 const AREA_CENTRE = [-3.5806115,56.562696];
-const AREA_HALF_M = [1700, 1000];
+const AREA_HALF_M = [1900, 1000];
 const CURRENT_YEAR = window.CURRENT_YEAR, CURATOR = window.VIEWER_MODE === 'curator', TOUR_MODE = !!window.TOUR_MODE;
 const DEFAULT_YEAR = CURRENT_YEAR;   // timeline runs from the slider minimum to the current year
 const DEFAULT_PITCH = 50, DEFAULT_BEARING = 0, MAX_PITCH = 75;
@@ -26,6 +27,7 @@ const TERRAIN_MAXZOOM = 16;
 const FLOW_REVERSE = false;             // true if your waterway lines are digitised upstream
 const FLOW_SPEED = 3.0;                 // multiplier on the flow speed (rivers ~1 m/s)
 const MIST_FPS = 4;                     // mist drifts slowly, it does not need more
+const WIND_FPS = 24;                      // trees swaying in the wind: smooth enough, and cheaper than a full frame rate
 const SMOKE_FPS = 12;                    // chimney smoke is subtle; a modest frame rate is sufficient
 const FOREST_FILES = ['forest4.geojson', 'forests.geojson'];   // first one that exists is used
 
@@ -72,7 +74,7 @@ const AREA = areaBounds(AREA_CENTRE, AREA_HALF_M);
 const DEM_BOUNDS = padBounds(AREA, 0.004);     // no terrain tiles are requested outside this
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const absUrl = u => /^(https?:)?\/\//.test(u) ? u : BASE + u;
-const LOCAL_DEM = 'tiles_masked/{z}/{x}/{y}.png';
+const LOCAL_DEM = 'tiles/{z}/{x}/{y}.png';
 const GLOBAL_DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
 const $ = id => document.getElementById(id);
@@ -280,6 +282,7 @@ const textureSummary = () => {
   const Uni = {
     uYear: { value: DEFAULT_YEAR },
     uTime: { value: 0 },
+    uWind: { value: new THREE.Vector3(0.85, 0.52, 0.4) },   // see stepWind
     uLift: { value: 0.3 },
     uSeasonMix: { value: 1 },
     uNightMix: { value: 0 },
@@ -305,6 +308,8 @@ uniform float uYear;
 uniform vec3 uLeafFrom[4], uLeafTo[4];
 uniform float uSeasonMix, uNightMix;
 uniform vec3 uTrunk;
+uniform float uTime;
+uniform vec3 uWind;                                   // xy: unit direction the wind blows towards, z: strength (gusts included)
 varying vec3 vCol;
 void main() {
   if (uYear < aD.x || uYear > aD.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }
@@ -327,6 +332,18 @@ void main() {
   float c = cos(aB.x), s = sin(aB.x);
   p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
   n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y);
+  // Wind: a tree bends away from it like a cantilever (the crown moves most, the base not at all). Gusts travel across the land with the
+  // wind, so neighbours do not sway in step, and the crown flutters a little on top. Conifers are stiffer.
+  float hh = clamp(p.z / H, 0.0, 1.0);
+  float gust = 0.5 + 0.5 * sin(dot(aA.xy, uWind.xy) * 0.035 - uTime * 1.3 + 1.7 * sin(dot(aA.xy, vec2(-uWind.y, uWind.x)) * 0.02));
+  float flutter = sin(uTime * 3.1 + aA.x * 0.7 + aA.y * 0.9);
+  #ifdef CONIFER
+    float stiff = 0.55;
+  #else
+    float stiff = 1.0;
+  #endif
+  float bend = uWind.z * (0.012 + 0.03 * gust) * H * hh * hh * stiff;
+  p.xy += uWind.xy * bend + vec2(-uWind.y, uWind.x) * flutter * 0.004 * uWind.z * H * hh * (aPart < 0.5 ? 0.0 : 1.0);
   float light = 0.5 + 0.5 * max(dot(n, normalize(vec3(0.0, -0.65, 0.76))), 0.0);
   float ao = aPart < 0.5 ? 0.8 : 0.82 + 0.18 * clamp(p.z / H, 0.0, 1.0);
   int leafIndex = int(clamp(aC.w, 0.0, 3.0) + 0.5);
@@ -403,11 +420,13 @@ void main() {
 const MIST_VERT = /* glsl */`
 attribute vec4 aP, aS, aV;
 uniform float uTime;
+uniform vec3 uWind;
 varying vec2 vUv, vWorld;
 varying float vPhase;
 void main() {
   float ph = aP.w;
   vec3 off = vec3(sin(uTime * 0.045 + ph) * aV.x, cos(uTime * 0.035 + ph) * aV.y, sin(uTime * 0.04 + ph) * aV.z);
+  off.xy += uWind.xy * uWind.z * 30.0 * sin(uTime * 0.02 + ph * 1.3);          // banks of mist shear slowly downwind
   float rot = aS.z + sin(uTime * 0.02 + ph) * 0.035;
   float c = cos(rot), s = sin(rot);
   vec2 q = position.xy * aS.xy;
@@ -439,6 +458,7 @@ const SMOKE_VERT = /* glsl */`
 attribute float aPhase, aSeed, aSize, aRise, aActive;
 attribute float aBurst, aPeriod, aDuration, aOffset;
 uniform float uTime, uSizeScale;
+uniform vec3 uWind;
 varying float vSmokeAlpha;
 void main() {
   // Normal chimney/fire plumes recycle continuously. Burst emitters (muskets) only
@@ -455,7 +475,7 @@ void main() {
   vec3 p = position;
   float sway = sin(uTime * 0.72 + aSeed) * 0.22 * age
              + sin(uTime * 0.29 + aSeed * 1.71) * 0.14 * age;
-  p.x += 0.48 * age * age + sway;
+  p.xy += uWind.xy * ((0.18 + 0.5 * uWind.z) * age * age) + vec2(sway, 0.0);        // drifts downwind (0.48 m at the default strength, as before)
   p.y += 0.10 * age * age + cos(uTime * 0.43 + aSeed * 1.13) * 0.16 * age;
   p.z += aRise * age;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
@@ -1001,18 +1021,25 @@ async function start() {
   // `hard_surface_year` is the year the area changes from earthy ground to a muted
   // grey hard surface; when omitted, the area stays earthy for its whole date range.
   const base = asFc(baseRaw, overlapsArea);
-  base.features = base.features.map(f => {
+  const fieldLookById = new Map();                     // _fid -> the look/rotation record from pickFieldLook (not stored on the GeoJSON)
+  const fieldLookShown = new Map();                    // _fid -> look currently in the map's feature-state
+  base.features = base.features.map((f, index) => {
     const p = f.properties || {};
     const isField = String(p.kind || '').toLowerCase() === 'fields';
     const look = isField ? pickFieldLook(f) : null;
+    if (look) fieldLookById.set(`fld${index}`, look);
     return { ...f, properties: { ...p, ...datedProps(p, null),
       _urban_hard_from: toYear(p.hard_surface_year) ?? 99999,
       _bank_hard_from: toYear(p.bank_hard_year) ?? 99999,          // year a natural river bank becomes a stone embankment (never, by default)
-      ...(look ? { _field_crop: look.crop, _field_dir: look.dir, _field_key: fieldKey(look.crop, look.dir),
-        // what the field was doing, and how it looked, before the Improvement (see FIELD_ERA_CUT in fields.js)
-        _field_crop_early: look.earlyCrop, _field_look_early: look.earlyLook, _field_key_early: fieldKey(look.earlyLook, look.dir) } : {}),
+      // A field's look changes with the year (era cut, then crop rotation: see fields.js), so what is on screen lives in per-feature
+      // state (setFeatureState, see syncFieldLooks). `_looks_s` lists every look it can ever show, so each texture layer only draws
+      // the fields that might need it; `_field_crop` is the fallback until state is set.
+      ...(look ? { _fid: `fld${index}`, _field_crop: look.crop, _field_dir: look.dir, _looks_s: `|${fieldLooksOf(look).join('|')}|` } : {}),
     }};
   });
+  // Water banks are built from the water polygons' outlines MINUS the edges that meet other water shown in the same years, so a river
+  // reshaped by adding a polygon (or drawn twice) has banks only where water meets land. See buildBankLines in viewer_utils.js.
+  const bankLines = { type: 'FeatureCollection', features: buildBankLines(base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'water')) };
   const fieldFeatures = base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'fields'
     && ['Polygon', 'MultiPolygon'].includes(f.geometry?.type));
   const urbanGroundFeatures = base.features.filter(f => String(f.properties?.kind || '').toLowerCase() === 'urban');
@@ -1433,18 +1460,22 @@ async function start() {
     ? ['all', ['==', ['get', 'kind'], kind], ['==', ['get', 'cls'], cls]]
     : ['==', ['get', 'kind'], kind];
   const zoomW = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b];
-  // Two eras of field looks (rig-and-furrow oats/bere and rough outfield, then improved farming); the cut is FIELD_ERA_CUT.
-  // Switching era only swaps which feature property the paint expressions read, so scrubbing the timeline costs one
-  // source reload when it crosses the cut and nothing otherwise.
-  let fieldEra = fieldEraAt(y0);
-  const fieldColour = (season, era = fieldEra) => ['match', ['get', era === 'early' ? '_field_look_early' : '_field_crop'],
+  // What a field shows depends on the year: before FIELD_ERA_CUT its early look, then its crop rotation, then its authored crop (see
+  // fieldCropAt). That is held as per-feature STATE ({ look }), not in the paint expressions, so a new year costs a state update
+  // and a repaint instead of a rebuild of every tile. The texture is one layer per look, each drawing only the fields in that look.
+  const fieldShown = ['coalesce', ['feature-state', 'look'], ['get', '_field_crop']];
+  const fieldColour = season => ['match', fieldShown,
     ...Object.keys(FIELD_CROPS).flatMap(crop => [crop, fieldBaseColour(crop, season)]),
     fieldBaseColour('pasture', season)];
-  const fieldPattern = (season, era = fieldEra) => ['concat', 'field:', ['get', era === 'early' ? '_field_key_early' : '_field_key'], ':', season];
+  const fieldTexLooks = [...new Set(fieldFeatures.flatMap(f => String(f.properties._looks_s).split('|').filter(Boolean)))].sort();
+  const fieldTexId = look => `base-fields-texture-${look}`;
+  const fieldPatternOf = (look, season) => ['concat', 'field:', look, ':', ['to-string', ['get', '_field_dir']], ':', season];
+  const fieldTexFilter = (look, df) => ['all', K('fields'), ['in', `|${look}|`, ['get', '_looks_s']], ...df];
 
   const groundImages = await groundImagesPromise;      // initial season, ready before the map exists
   Loader.set('tex', 1, 'Starting the map…');
   const texVisible = $('texVis').checked ? 'visible' : 'none';
+
   const baseDefs = [
     { id: 'base-fields-base', type: 'fill', kf: K('fields'), paint: {
         'fill-color': fieldColour(season0), 'fill-outline-color': '#5f684b', 'fill-opacity': 1 } },
@@ -1503,6 +1534,18 @@ async function start() {
   const shadowShift = m => ['interpolate', ['exponential', 2], ['zoom'],
     12, ['literal', [0, -m * PX_PER_M(12)]], 20, ['literal', [0, -m * PX_PER_M(20)]]];
   const groundWidth = metres => ['interpolate', ['exponential', 2], ['zoom'], 12, metres * PX_PER_M(12), 20, metres * PX_PER_M(20)];
+
+  // Pre-Improvement ploughland: curved ridges drawn as lines over the (plain soil) texture, only while the field is in its early look.
+  const RIG_LOOKS = ['rigOats', 'rigBere', 'rigPlough'];
+  const rigColour = (season, key) => ['match', ['get', 'look'], ...RIG_LOOKS.flatMap(l => [l, FIELD_CROPS[l].seasons[season].lines[key] || 'rgba(0,0,0,0)']), 'rgba(0,0,0,0)'];
+  const RIG_LAYERS = [
+    { id: 'rig-furrow', kind: 'furrow', colour: 'furrow', fade: [15, 16.2, 0.8], paint: { 'line-width': groundWidth(1.5), 'line-blur': groundWidth(0.8) } },
+    { id: 'rig-crest', kind: 'crest', colour: 'crest', fade: [15, 16.2, 0.55], paint: { 'line-width': groundWidth(3.4), 'line-blur': groundWidth(2) } },
+    { id: 'rig-crop', kind: 'crest', colour: 'crop', fade: [15.4, 16.4, 0.9], paint: { 'line-width': groundWidth(1.3), 'line-dasharray': [0.7, 1.1] } },
+  ];
+  let rigShown = y0 < FIELD_ERA_CUT;
+  const rigOpacity = d => rigShown ? fadeIn(...d.fade) : 0;
+  const rigFilter = (d, df) => ['all', ['==', ['get', 'kind'], d.kind], ...df];
   const ROAD_AREA_LAYERS = [
     { id: 'road-areas-base', source: 'roadAreas', type: 'fill', filterKey: 'all', paint: {
         'fill-color': ['case', ROAD_RAIL, '#77736b', ROAD_TRACK, '#787563', ROAD_PATH, '#928b78',
@@ -1596,7 +1639,7 @@ async function start() {
         'line-opacity': fadeIn(14, 15, 0.95) } },
   ];
   const bankFilters = y => {
-    const common = [K('water'), ...dateF(y)];
+    const common = [...dateF(y)];                       // the banks source holds nothing but bank lines
     return { natural: ['all', ...common, ['>', ['get', '_bank_hard_from'], y]], hard: ['all', ...common, ['<=', ['get', '_bank_hard_from'], y]] };
   };
   const setBankFilters = y => { const f = bankFilters(y);
@@ -1678,7 +1721,9 @@ async function start() {
     dem: { type: 'raster-dem', encoding: 'terrarium', tileSize: 256, tiles: demTiles, maxzoom: demMax,
            bounds: DEM_BOUNDS, ...(demMeta ? { minzoom: demMeta.minzoom } : {}),
            attribution: 'Terrain: Scottish Government LiDAR (OGL) / Mapzen' },
-    base:    { type: 'geojson', data: base,    maxzoom: 16, attribution: OSM },
+    base:    { type: 'geojson', data: base,    maxzoom: 16, promoteId: '_fid', attribution: OSM },   // _fid: feature-state for the field looks
+    banks:   { type: 'geojson', data: bankLines, maxzoom: 16, attribution: OSM },                   // see buildBankLines
+    rig:     { type: 'geojson', data: { type: 'FeatureCollection', features: [] }, maxzoom: 16 },        // curved rig-and-furrow, filled at load (buildRigFeatures)
     roads:      { type: 'geojson', data: roads,      maxzoom: 16, attribution: OSM },
     roadAreas:  { type: 'geojson', data: roadAreasDrawn,  maxzoom: 16, attribution: OSM },
     roadCentres: { type: 'geojson', data: roadCentres, maxzoom: 16, attribution: OSM },
@@ -1732,9 +1777,12 @@ async function start() {
            woodTexture('forest-needles', 'needles', ['==', ['get', 'tree_type'], 'conifer'])]
         : [layer];
     }),
-    { id: 'base-fields-texture', type: 'fill', source: 'base',
-      filter: ['all', K('fields'), ...dateF(y0)], layout: { visibility: texVisible },
-      paint: { 'fill-pattern': fieldPattern(season0), 'fill-opacity': 1 } },
+    ...fieldTexLooks.map(look => ({ id: fieldTexId(look), type: 'fill', source: 'base',
+      filter: fieldTexFilter(look, dateF(y0)), layout: { visibility: texVisible },
+      paint: { 'fill-pattern': fieldPatternOf(look, season0), 'fill-opacity': ['case', ['==', fieldShown, look], 1, 0] } })),
+    ...RIG_LAYERS.map(d => ({ id: d.id, type: 'line', source: 'rig', minzoom: d.fade[0], filter: rigFilter(d, dateF(y0)),
+      layout: { visibility: texVisible, 'line-join': 'round', 'line-cap': 'round' },
+      paint: { ...d.paint, 'line-color': rigColour(season0, d.colour), 'line-opacity': rigOpacity(d) } })),
     { id: 'base-fields-outline', type: 'line', source: 'base',
       filter: ['all', K('fields'), ...dateF(y0)],
       paint: { 'line-color': '#596348', 'line-width': zoomW(0.25, 0.8), 'line-opacity': 0.85 } },
@@ -1754,7 +1802,7 @@ async function start() {
     // the road surfaces and footprints.
     { id: VERGE_LAYER.id, type: 'line', source: VERGE_LAYER.source, minzoom: 14, filter: vergeFilter(y0),
       layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: VERGE_LAYER.paint },
-    ...BANK_LAYERS.map(d => ({ id: d.id, type: 'line', source: 'base', minzoom: d.minzoom, filter: bankFilters(y0)[d.mat],
+    ...BANK_LAYERS.map(d => ({ id: d.id, type: 'line', source: 'banks', minzoom: d.minzoom, filter: bankFilters(y0)[d.mat],
       layout: { visibility: $('bankVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
     ...APRON_LAYERS.map(d => ({ id: d.id, type: 'line', source: d.source, minzoom: 14, filter: apronFilters(y0)[d.material],
       layout: { visibility: $('bldVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
@@ -1922,7 +1970,9 @@ async function start() {
     [1 / Math.sqrt(5), 2 / Math.sqrt(5)], [0, 1], [-1 / Math.sqrt(5), 2 / Math.sqrt(5)],
     [-Math.SQRT1_2, Math.SQRT1_2], [-2 / Math.sqrt(5), 1 / Math.sqrt(5)]
   ];
-  const FARM_BUDGET = { cattle: 50, sheep: 120, horses: 28, workers: 56, shepherds: 8, props: { stook: 500, haycock: 350, baleSquare: 400, baleRound: 240, baleWrapped: 240, clamp: 60 } };
+  // These count actors that are *created*; one that is out of season or out of its crop year is hidden and costs nothing per frame,
+  // and a rotating field qualifies for many rules at once, so the caps are generous.
+  const FARM_BUDGET = { cattle: 50, sheep: 120, horses: 28, workers: 220, shepherds: 8, props: { stook: 500, haycock: 350, baleSquare: 400, baleRound: 240, baleWrapped: 240, clamp: 60 } };
   let farmLifeOn = true, farmLifeBuilt = false, farmLifeLastUpdate = 0, farmLifeActiveCount = 0, farmPropRefreshAt = -99;
   const farmLifeActors = [];
   const farmTemplates = {};
@@ -1995,7 +2045,20 @@ async function start() {
     root.rotation.z = heading;
     farmLifeRoot.add(root);
     const size = farmTemplateSize[modelKey] || { x: 1, z: 2 };
-    return { root, tilt, basis, model: clone, modelKey, tiltLen: farmClamp(size.z * 0.5, 0.5, 4) * scale, tiltWidth: farmClamp(size.x * 0.5, 0.3, 2.2) * scale };
+    // Meshes that carry the two gait poses (glTF morph targets walkA / walkB): legs swing by blending their two weights.
+    const walkMeshes = [];
+    clone.traverse(n => { if (n.isMesh && n.morphTargetInfluences && n.morphTargetInfluences.length === 2) walkMeshes.push(n); });
+    return { root, tilt, basis, model: clone, modelKey, walkMeshes, gait: Math.random() * Math.PI * 2, gaitAmp: 0, tiltLen: farmClamp(size.z * 0.5, 0.5, 4) * scale, tiltWidth: farmClamp(size.x * 0.5, 0.3, 2.2) * scale };
+  }
+  // Walk cycle. `dist` is how far the actor moved this frame; one full cycle (both diagonal pairs of legs) covers `strideLen` metres, so
+  // the legs keep pace with the ground and nothing skates. Pose A and pose B are blended by the positive and negative halves of a sine.
+  const FARM_STRIDE = { cow: 1.5, horse: 2.1, sheep: 1.0, dog: 1.1, oxPlough: 1.5, machine: 2.0 };
+  function farmWalk(a, dist, dt, strideLen, moving) {
+    if (!a.walkMeshes.length) return;
+    a.gait += dist / strideLen * Math.PI * 2;
+    a.gaitAmp += ((moving ? 1 : 0) - a.gaitAmp) * Math.min(1, dt * 6);          // ease into and out of the walk
+    const s = Math.sin(a.gait) * a.gaitAmp, wa = Math.max(0, s), wb = Math.max(0, -s);
+    for (const m of a.walkMeshes) { m.morphTargetInfluences[0] = wa; m.morphTargetInfluences[1] = wb; }
   }
   // Put an actor on the ground at (x, y) facing `heading`, tilted to the local slope (a 4 m tractor on a bank should not float or sink).
   function farmSettle(a, x, y, heading) {
@@ -2013,6 +2076,14 @@ async function start() {
     const to = Math.min(Number(props._to ?? 99999), toYear ?? 99999);
     return { from, to, valid: from <= to };
   }
+  // Is this actor's field, in this year and season, in a crop the actor belongs with? (Fields rotate through crops: see fields.js.)
+  // `cropSet` lists the crops it goes with; `cropSeasons` ({ crop: [seasons] }) narrows that further for stock.
+  function farmCropActive(a, y, season) {
+    if (!a.fieldLook) return true;
+    const rule = fieldCropAt(a.fieldLook, y).rule;
+    if (a.cropSet && !a.cropSet.includes(rule)) return false;
+    return !a.cropSeasons || !!a.cropSeasons[rule]?.includes(season);
+  }
   const FARM_ANIMAL = {
     cow:   { head: 'CowHeadPivot', tail: 'CowTailPivot', pose: FR.ANIMAL_POSE.cattle, speed: [0.26, 0.42] },
     horse: { head: 'HorseHeadPivot', tail: 'HorseTailPivot', pose: FR.ANIMAL_POSE.horse, speed: [0.42, 0.60] },
@@ -2020,7 +2091,7 @@ async function start() {
     dog:   { head: 'DogHeadPivot', tail: 'DogTailPivot', pose: FR.ANIMAL_POSE.dog, speed: [1.3, 1.9] },
   };
   // One animal whose look follows `segments` ([{from, to, model}]): the same grazing slot is a Highland cow in 1500, an Ayrshire in 1850...
-  function farmAddAnimal(segments, kind, poly, props, rng, index, seasons, scale = 1, crop = 'pasture', tether = null) {
+  function farmAddAnimal(segments, kind, poly, props, rng, index, seasons, scale = 1, crop = 'pasture', tether = null, extra = {}) {
     const def = FARM_ANIMAL[kind], fieldId = props.id ?? props.name ?? 'field';
     let made = 0;
     const pos = farmRandomPoint(poly, rng);
@@ -2033,7 +2104,8 @@ async function start() {
       const a = farmActor(seg.model, `farm-${kind}-${fieldId}-${index}-${seg.model}`, pos, heading, scale);
       farmLifeActors.push({ ...a, kind, fieldId: String(fieldId), crop, poly, position: { x: pos.x, y: pos.y },
         target: null, speed, rng, phase, grazing, graze: 0, head: a.model.getObjectByName(def.head), tail: def.tail ? a.model.getObjectByName(def.tail) : null,
-        pose: def.pose, seasons, from: window.from, to: window.to, wanderTimer: 0, tether, heading });
+        pose: def.pose, seasons, from: window.from, to: window.to, wanderTimer: 0, tether, heading,
+        fieldLook: extra.fieldLook || null, cropSet: extra.cropSet || null, cropSeasons: extra.cropSeasons || null });
       farmLifeDiagnostics.byModel[seg.model] = (farmLifeDiagnostics.byModel[seg.model] || 0) + 1;
       made++;
     }
@@ -2073,7 +2145,7 @@ async function start() {
     for (let i = 1; i < path.length; i++) lengths.push(lengths[i - 1] + farmDist(path[i - 1], path[i]));
     return lengths;
   }
-  function farmAddFieldMachine(rule, segments, path, lengths, poly, props, rng, seasons) {
+  function farmAddFieldMachine(rule, segments, path, lengths, poly, props, rng, seasons, fieldLook = null) {
     const total = lengths[lengths.length - 1], fieldId = String(props.id ?? props.name ?? 'field');
     let made = 0;
     const progress = rng() * total, phase = rng() * Math.PI * 2;
@@ -2089,13 +2161,14 @@ async function start() {
         else if (n.name === 'ReelPivot') spinners.push(n);
       });
       farmLifeActors.push({ ...a, kind: 'machine', activity: rule.id, machineId: rule.id, poly, path, lengths, total, progress, speed: seg.speed ?? rule.speed,
-        fieldId, crop: props._field_crop || 'arable', wheels, spinners, from: window.from, to: window.to, seasons, rng, phase });
+        fieldId, crop: props._field_crop || 'arable', wheels, spinners, from: window.from, to: window.to, seasons, rng, phase,
+        fieldLook, cropSet: fieldLook ? rule.crops : null });
       farmLifeDiagnostics.byModel[seg.model] = (farmLifeDiagnostics.byModel[seg.model] || 0) + 1;
       made++;
     }
     return made;
   }
-  function farmAddWorker(segments, activity, poly, props, rng, index, seasons, anim, scale = 1, tetherOut = null) {
+  function farmAddWorker(segments, activity, poly, props, rng, index, seasons, anim, scale = 1, tetherOut = null, extra = {}) {
     const fieldId = props.id ?? props.name ?? 'field';
     const pos = farmRandomPoint(poly, rng);
     if (!pos) return 0;
@@ -2109,7 +2182,8 @@ async function start() {
       const pivotName = seg.pivot || anim?.pivot;
       farmSettle(a, pos.x, pos.y, heading);
       farmLifeActors.push({ ...a, kind: 'worker', activity, fieldId: String(fieldId), crop: props._field_crop || 'arable', position: { x: pos.x, y: pos.y },
-        arm: pivotName ? a.model.getObjectByName(pivotName) : null, anim, phase, from: window.from, to: window.to, seasons, heading });
+        arm: pivotName ? a.model.getObjectByName(pivotName) : null, anim, phase, from: window.from, to: window.to, seasons, heading,
+        fieldLook: extra.fieldLook || null, cropSet: extra.cropSet || null, cropSeasons: null });
       farmLifeDiagnostics.byModel[seg.model] = (farmLifeDiagnostics.byModel[seg.model] || 0) + 1;
       made++;
     }
@@ -2160,7 +2234,7 @@ async function start() {
     for (const set of farmPropSets) {
       let n = 0;
       for (const it of set.items) {
-        if (!FR.activeAt(it, yr, season) || n >= set.mesh.instanceMatrix.count) continue;
+        if (!FR.activeAt(it, yr, season) || !farmCropActive(it, yr, season) || n >= set.mesh.instanceMatrix.count) continue;
         p.set(it.x, it.y, heightAt(it.x, it.y) + 0.02); q.setFromAxisAngle(zAxis, it.yaw); s.setScalar(it.sc);
         set.mesh.setMatrixAt(n++, m.compose(p, q, s));
       }
@@ -2187,17 +2261,18 @@ async function start() {
     const wantGraze = a.kind !== 'dog' && Math.sin(tsec * 0.23 + a.phase) > 0.45 ? 1 : 0;
     a.graze += (wantGraze - a.graze) * Math.min(1, dt * 2.5);            // the head eases down and up rather than snapping
     const dx = a.target.x - here.x, dy = a.target.y - here.y, d = Math.hypot(dx, dy);
-    let moving = false;
+    let moving = false, movedDist = 0;
     if (d > 0.08) {
       const step = Math.min(d, a.speed * (1 - 0.65 * a.graze) * dt), nx = here.x + dx / d * step, ny = here.y + dy / d * step;
       if (farmContains(a.poly, { x: nx, y: ny })) {
-        here.x = nx; here.y = ny; moving = true;
+        here.x = nx; here.y = ny; moving = true; movedDist = step;
         const want = farmHeading(dx, dy);                                   // turn towards the target over a moment, shortest way round
         let diff = want - a.heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
         a.heading += diff * Math.min(1, dt * 3);
       } else a.wanderTimer = 0;
     }
     farmSettle(a, here.x, here.y, a.heading);
+    farmWalk(a, movedDist, dt, FARM_STRIDE[a.kind] || 1.5, moving);
     if (moving) a.tilt.rotation.y += 0.012 * Math.sin(tsec * 5 + a.phase);   // a faint walking sway
     if (a.head) a.head.rotation.x = a.pose.rest + (a.pose.graze - a.pose.rest) * a.graze + 0.03 * Math.sin(tsec * 0.8 + a.phase);
     if (a.tail) a.tail.rotation.z = (a.kind === 'dog' ? 0.5 : 0.22) * Math.sin(tsec * (a.kind === 'dog' ? 7 : 1.4) + a.phase);
@@ -2215,6 +2290,7 @@ async function start() {
     let diff = want - a.heading; diff = Math.atan2(Math.sin(diff), Math.cos(diff));
     a.heading += diff * Math.min(1, dt * 2.5);                              // swing round the headland instead of snapping
     farmSettle(a, x, y, a.heading);
+    farmWalk(a, a.speed * dt, dt, FARM_STRIDE[a.modelKey] || FARM_STRIDE.machine, true);   // horses, oxen and the ploughman in a team walk
     // A wheel that rolls forward (towards -Z in the model) turns about -X. Each wheel uses its own radius from the model.
     for (const w of a.wheels) w.node.rotation.x = -a.progress / w.radius;
     for (const s of a.spinners) s.rotation.x = -a.progress * 1.4;
@@ -2231,13 +2307,14 @@ async function start() {
     const y = year(), season = currentSeason;
     farmLifeActiveCount = 0;
     for (const a of farmLifeActors) {
-      const visible = FR.activeAt(a, y, season);
+      const visible = FR.activeAt(a, y, season) && farmCropActive(a, y, season);
       a.root.visible = visible;
       if (visible) farmLifeActiveCount++;
     }
     farmLifeActiveCount += farmRefreshProps();
     farmPropRefreshAt = performance.now();
     farmLifeDiagnostics.visibleActors = farmLifeActiveCount;
+    if (typeof drawWindMask === 'function') drawWindMask();
     farmLifeDiagnostics.currentYear = y;
     farmLifeDiagnostics.currentSeason = season;
     syncAnim();
@@ -2295,7 +2372,9 @@ async function start() {
 
     const count = { cattle: 0, sheep: 0, horses: 0, workers: 0, shepherds: 0, dogs: 0, machines: {}, props: {} };
     const allSeasons = ['spring', 'summer', 'autumn', 'winter'], growing = ['spring', 'summer', 'autumn'];
-    for (const feature of fieldFeatures) {
+    // Permanent grass first: fields that rotate also have grazing years, and must not use up the stock budget before real pastures do.
+    const buildOrder = [...fieldFeatures].sort((a, b) => (fieldLookById.get(a.properties._fid)?.rot ? 1 : 0) - (fieldLookById.get(b.properties._fid)?.rot ? 1 : 0));
+    for (const feature of buildOrder) {
       const props = feature.properties || {}, crop = props._field_crop || 'pasture';
       farmLifeDiagnostics.cropCounts[crop] = (farmLifeDiagnostics.cropCounts[crop] || 0) + 1;
       if (crop === 'pasture') farmLifeDiagnostics.pastureFields++;
@@ -2314,13 +2393,23 @@ async function start() {
         const livestockNone = ['none', 'no', 'false', '0', 'absent'].includes(livestock);
         const livestockTokens = livestock.split(/[,+/]|\band\b/).map(s => s.trim()).filter(Boolean);
         const mixed = ['mixed', 'both', 'cattle and sheep', 'sheep and cattle'].includes(livestock) || (livestockTokens.includes('cattle') && livestockTokens.includes('sheep'));
+        // What this field can be in over the centuries (rotation, era): see fields.js. Stock goes only where there is grass (or fallow)
+        // in the year being shown, unless the data names livestock explicitly.
+        const fieldLook = fieldLookById.get(props._fid) || { crop, earlyCrop: crop, earlyLook: crop, rot: null };
+        const possible = fieldRuleCropsOf(fieldLook), rotates = !!fieldLook.rot;
         const wantsCattle = !livestockNone && (mixed || livestockTokens.some(v => ['cattle', 'cow', 'cows'].includes(v))
-          || (!livestockSpecified && ['pasture', 'hay'].includes(crop)));
+          || (!livestockSpecified && possible.some(c => ['pasture', 'hay'].includes(c))));
         const wantsSheep = !livestockNone && (mixed || livestockTokens.includes('sheep') || livestock === 'sheep only'
-          || (!livestockSpecified && ['pasture', 'fallow'].includes(crop)));
+          || (!livestockSpecified && possible.some(c => ['pasture', 'fallow'].includes(c))));
         const wantsHorse = !livestockNone && (livestockTokens.some(v => ['horse', 'horses'].includes(v))
-          || (!livestockSpecified && crop === 'pasture' && rng() < 0.30));
+          || (!livestockSpecified && possible.includes('pasture') && rng() < 0.30));
         const cattleSeasons = crop === 'hay' ? ['spring', 'autumn'] : growing;
+        const byCrop = livestockSpecified ? {} : {
+          cattle: { cropSet: ['pasture', 'hay'], cropSeasons: { pasture: growing, hay: ['spring', 'autumn'] } },
+          sheep: { cropSet: ['pasture', 'fallow'], cropSeasons: { pasture: allSeasons, fallow: allSeasons } },
+          horse: { cropSet: ['pasture'], cropSeasons: { pasture: growing } },
+        };
+        const stock = kind => livestockSpecified ? {} : { fieldLook, ...byCrop[kind] };
         const rowDir = Number(props._field_dir) || 0;
         let sheepHere = 0;
 
@@ -2328,69 +2417,62 @@ async function start() {
         if (wantsCattle && count.cattle < FARM_BUDGET.cattle && area > 1800) {
           const earlyN = Math.min(2, Math.max(1, Math.floor(area / 11500)));
           for (let i = 0; i < earlyN && count.cattle < FARM_BUDGET.cattle; i++)
-            if (farmAddAnimal(FR.clipSegments(FR.cattleSegments(rng(), rng()), 1200, 1799), 'cow', poly, props, rng, `early-${partIndex}-${i}`, cattleSeasons, 0.92, crop)) count.cattle++;
-          const laterN = Math.min(3, Math.max(1, Math.floor(area / 7000)));
+            if (farmAddAnimal(FR.clipSegments(FR.cattleSegments(rng(), rng()), 1200, 1799), 'cow', poly, props, rng, `early-${partIndex}-${i}`, livestockSpecified ? cattleSeasons : null, 0.92, crop, null, stock('cattle'))) count.cattle++;
+          const laterN = rotates && !livestockSpecified ? 1 : Math.min(3, Math.max(1, Math.floor(area / 7000)));
           for (let i = 0; i < laterN && count.cattle < FARM_BUDGET.cattle; i++)
-            if (farmAddAnimal(FR.clipSegments(FR.cattleSegments(rng(), rng()), 1800), 'cow', poly, props, rng, `later-${partIndex}-${i}`, cattleSeasons, 1, crop)) count.cattle++;
+            if (farmAddAnimal(FR.clipSegments(FR.cattleSegments(rng(), rng()), 1800), 'cow', poly, props, rng, `later-${partIndex}-${i}`, livestockSpecified ? cattleSeasons : null, 1, crop, null, stock('cattle'))) count.cattle++;
         }
         // Sheep exist well before the Improvement period; flock density rises after c.1750.
         if (wantsSheep && count.sheep < FARM_BUDGET.sheep && area > 1800) {
           const earlyN = Math.min(2, Math.max(1, Math.floor(area / 13000)));
           for (let i = 0; i < earlyN && count.sheep < FARM_BUDGET.sheep; i++)
-            if (farmAddAnimal(FR.clipSegments(FR.sheepSegments(rng()), 1200, 1749), 'sheep', poly, props, rng, `early-${partIndex}-${i}`, allSeasons, 0.9, crop)) { count.sheep++; sheepHere++; }
-          const laterN = Math.min(6, Math.max(2, Math.floor(area / 4200)));
+            if (farmAddAnimal(FR.clipSegments(FR.sheepSegments(rng()), 1200, 1749), 'sheep', poly, props, rng, `early-${partIndex}-${i}`, livestockSpecified ? allSeasons : null, 0.9, crop, null, stock('sheep'))) { count.sheep++; sheepHere++; }
+          const laterN = rotates && !livestockSpecified ? 2 : Math.min(6, Math.max(2, Math.floor(area / 4200)));
           for (let i = 0; i < laterN && count.sheep < FARM_BUDGET.sheep; i++) {
             const lamb = i === 0 && rng() < 0.16;
-            if (farmAddAnimal(FR.clipSegments(FR.sheepSegments(rng()), 1750), 'sheep', poly, props, rng, `later-${partIndex}-${i}`, allSeasons, lamb ? 0.66 : 1, crop)) { count.sheep++; sheepHere++; }
+            if (farmAddAnimal(FR.clipSegments(FR.sheepSegments(rng()), 1750), 'sheep', poly, props, rng, `later-${partIndex}-${i}`, livestockSpecified ? allSeasons : null, lamb ? 0.66 : 1, crop, null, stock('sheep'))) { count.sheep++; sheepHere++; }
           }
         }
         if (wantsHorse && count.horses < FARM_BUDGET.horses && area > 2800)
-          if (farmAddAnimal(FR.horseSegments(rng()), 'horse', poly, props, rng, `pasture-${partIndex}`, growing, 0.94, crop)) count.horses++;
+          if (farmAddAnimal(FR.horseSegments(rng()), 'horse', poly, props, rng, `pasture-${partIndex}`, livestockSpecified ? growing : null, 0.94, crop, null, stock('horse'))) count.horses++;
         // A shepherd and dog with the bigger flocks once sheep farming is a business (not before the later 1700s).
         if (sheepHere && area > 6000 && count.shepherds < FARM_BUDGET.shepherds && rng() < 0.4) {
           const tether = { position: null };
-          if (farmAddWorker(FR.SHEPHERD_SEGMENTS, 'shepherd', poly, props, rng, partIndex, growing, { pivot: 'CrookArmPivot', hz: 0.12, x: { amp: 0.05, base: 0 } }, 1, tether)) {
+          if (farmAddWorker(FR.SHEPHERD_SEGMENTS, 'shepherd', poly, props, rng, partIndex, growing, { pivot: 'CrookArmPivot', hz: 0.12, x: { amp: 0.05, base: 0 } }, 1, tether, livestockSpecified ? {} : { fieldLook, cropSet: ['pasture', 'fallow'] })) {
             count.shepherds++;
-            if (farmAddAnimal([{ from: FR.COLLIE_FROM, to: FR.FOREVER, model: 'collie' }], 'dog', poly, props, rng, `dog-${partIndex}`, growing, 1, crop, tether)) count.dogs++;
+            if (farmAddAnimal([{ from: FR.COLLIE_FROM, to: FR.FOREVER, model: 'collie' }], 'dog', poly, props, rng, `dog-${partIndex}`, growing, 1, crop, tether, livestockSpecified ? {} : { fieldLook, cropSet: ['pasture', 'fallow'] })) count.dogs++;
           }
         }
 
-        // What the field was *doing* depends on the era (a potato field was oats before the cut; see fields.js). Each identity
-        // is a crop plus the years it applies; most fields have just one, covering all years.
-        const earlyCrop = props._field_crop_early || crop;
-        const identities = earlyCrop === crop ? [{ crop, from: -FR.FOREVER, to: FR.FOREVER }]
-          : [{ crop: earlyCrop, from: -FR.FOREVER, to: FIELD_ERA_CUT - 1 }, { crop, from: FIELD_ERA_CUT, to: FR.FOREVER }];
-
-        // Hand labour, in the order the era tables list it.
-        for (const id of identities) for (const rule of FR.WORKER_RULES) {
-          const segs = FR.clipSegments(rule.segments, id.from, id.to);
-          if (!segs.length || !rule.crops.includes(id.crop) || area < rule.minArea || count.workers >= FARM_BUDGET.workers || rng() >= rule.prob) continue;
-          count.workers += farmAddWorker(segs, rule.id, poly, props, rng, `${rule.id}-${partIndex}-${id.from > 0 ? 'late' : 'early'}`, rule.seasons, rule.anim, rule.scale);
+        // Hand labour. A rule applies to a field that can ever be in one of its crops; each worker is then shown only in the years (and
+        // seasons) the field actually is (farmCropActive), so a field in its hay year has haymakers and in its oat year, reapers.
+        for (const rule of FR.WORKER_RULES) {
+          if (!rule.crops.some(c => possible.includes(c)) || area < rule.minArea || count.workers >= FARM_BUDGET.workers || rng() >= rule.prob) continue;
+          count.workers += farmAddWorker(rule.segments, rule.id, poly, props, rng, `${rule.id}-${partIndex}`, rule.seasons, rule.anim, rule.scale, null, { fieldLook, cropSet: rule.crops });
         }
 
         // Machines that work the field in lanes (ploughs, harrows, drills, reapers, carts, tractors, combines).
-        for (const id of identities) for (const rule of FR.MACHINE_RULES) {
-          const segs = FR.clipSegments(rule.segments, id.from, id.to);
-          if (!segs.length || !rule.crops.includes(id.crop) || area < rule.minArea || (count.machines[rule.id] || 0) >= rule.cap || rng() >= rule.prob) continue;
+        for (const rule of FR.MACHINE_RULES) {
+          if (!rule.crops.some(c => possible.includes(c)) || area < rule.minArea || (count.machines[rule.id] || 0) >= rule.cap * 2 || rng() >= rule.prob) continue;
           const path = farmBuildTractorPath(poly, rowDir, rule.laneSpacing);
           if (path.length < 12) continue;
           const lengths = farmPathLengths(path);
           if (lengths[lengths.length - 1] < 35) continue;
-          const made = farmAddFieldMachine(rule, segs, path, lengths, poly, props, rng, rule.seasons);
+          const made = farmAddFieldMachine(rule, rule.segments, path, lengths, poly, props, rng, rule.seasons, fieldLook);
           if (made) count.machines[rule.id] = (count.machines[rule.id] || 0) + 1;
         }
 
         // Stooks, haycocks, bales and potato clamps, drawn instanced.
-        for (const id of identities) for (const rule of FR.PROP_RULES) {
-          if (!rule.crops.includes(id.crop) || area < rule.minArea || !farmTemplates[rule.model]) continue;
-          const window = farmDateWindow(props, Math.max(rule.from, id.from), Math.min(rule.to, id.to));
+        for (const rule of FR.PROP_RULES) {
+          if (!rule.crops.some(c => possible.includes(c)) || area < rule.minArea || !farmTemplates[rule.model]) continue;
+          const window = farmDateWindow(props, rule.from, rule.to);
           if (!window.valid) continue;
           const room = (FARM_BUDGET.props[rule.model] ?? 300) - (count.props[rule.model] || 0);
           if (room <= 0) continue;
           const set = farmPropSet(rule.model, FARM_BUDGET.props[rule.model] ?? 300);
           if (!set) continue;
           for (const spot of farmScatter(poly, rule, rowDir, rng).slice(0, room))
-            set.items.push({ ...spot, from: window.from, to: window.to, seasons: rule.seasons });
+            set.items.push({ ...spot, from: window.from, to: window.to, seasons: rule.seasons, fieldLook, cropSet: rule.crops });
           count.props[rule.model] = set.items.length;
         }
       }
@@ -2417,6 +2499,96 @@ async function start() {
   }
   let treesOn = $('treeVis').checked, waterOn = $('waterVis').checked, mistOn = $('mistVis').checked,
       boatsOn = $('boatVis').checked, birdsOn = $('birdVis').checked;
+
+  // ---- wind -------------------------------------------------------------------------------------------------------------
+  // One wind for the whole scene: a prevailing direction (from the south-west, so blowing towards the north-east) that wanders slowly,
+  // a base strength by season (calm summers, blustery autumns and winters), and gusts built from slow swells plus a quicker flutter.
+  // It is smoothed, so it swells and eases rather than flickering. Uni.uWind = (direction x, direction y, strength) feeds the tree,
+  // smoke and mist shaders; the crop ripple below reads the same uniform.
+  const WIND = { on: $('windVis').checked, user: Number($('windStrength').value) / 100, strength: 0.3, last: 0 };
+  const WIND_BASE = { spring: 0.5, summer: 0.32, autumn: 0.72, winter: 0.88 };
+  function stepWind(tsec) {
+    const dt = WIND.last ? Math.min(0.25, Math.max(0, tsec - WIND.last)) : 0; WIND.last = tsec;
+    const base = WIND.on ? (WIND_BASE[currentSeason] ?? 0.5) * WIND.user : 0;
+    const g = 0.55 + 0.25 * Math.sin(tsec * 0.13 + 1) + 0.15 * Math.sin(tsec * 0.37 + 2) + 0.1 * Math.sin(tsec * 0.91);
+    WIND.strength += (base * (0.55 + 0.9 * g) - WIND.strength) * Math.min(1, dt * 1.5);
+    const a = 0.55 + 0.35 * Math.sin(tsec * 0.021) + 0.12 * Math.sin(tsec * 0.083);
+    Uni.uWind.value.set(Math.cos(a), Math.sin(a), WIND.strength);
+  }
+  const windShown = () => WIND.on && ((treesOn && map.getZoom() >= TIER.treeMinZoom) || windRipple.visible);
+
+  // Gusts over the crops: a terrain-hugging grid whose shader draws soft light and dark bands travelling along the wind. A mask
+  // (painted from the fields that are growing something in the year and season on screen: oats and barley ripening, hay, pasture;
+  // nothing over ploughed or fallow ground) decides where it shows.
+  const windRipple = new THREE.Group();
+  windRipple.visible = false;
+  localScene.add(windRipple);
+  const windMask = { canvas: null, ctx: null, texture: null, ready: false, any: 0, box: null, polys: new Map(), lastTry: 0 };
+  const WIND_CROP = {                                             // how strongly each look ripples, by season
+    barley: { spring: 0.5, summer: 1, autumn: 0.3 }, oats: { spring: 0.5, summer: 1, autumn: 0.3 },
+    rigBere: { spring: 0.4, summer: 0.9, autumn: 0.25 }, rigOats: { spring: 0.4, summer: 0.9, autumn: 0.25 },
+    hay: { spring: 0.6, summer: 0.9, autumn: 0.35 },
+    pasture: { spring: 0.45, summer: 0.55, autumn: 0.4, winter: 0.2 }, outfield: { spring: 0.45, summer: 0.55, autumn: 0.4, winter: 0.2 },
+    potatoes: { summer: 0.55, autumn: 0.2 }, roots: { summer: 0.5, autumn: 0.15 },
+  };
+  function drawWindMask() {
+    if (!windMask.ready) return;
+    const { ctx, canvas, box } = windMask, y = year(), season = currentSeason;
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    let any = 0;
+    for (const f of fieldFeatures) {
+      const p = f.properties, look = fieldLookById.get(p._fid);
+      if (!look || !(p._from <= y && y <= p._to)) continue;
+      const v = WIND_CROP[fieldCropAt(look, y).look]?.[season] ?? 0;
+      if (v <= 0) continue;
+      let polys = windMask.polys.get(p._fid); if (!polys) windMask.polys.set(p._fid, polys = farmFeaturePolygons(f));
+      const g = Math.round(v * 255); ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.beginPath();
+      for (const poly of polys) for (const ring of poly.rings) {
+        ring.forEach(([x, yy], i) => { const px = (x - box.minX) / box.w * canvas.width, py = (box.maxY - yy) / box.h * canvas.height; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
+        ctx.closePath();
+      }
+      ctx.fill('evenodd'); any++;
+    }
+    windMask.any = any; windMask.texture.needsUpdate = true;
+  }
+  function buildWindRipple(now) {
+    if (windMask.ready || now - windMask.lastTry < 1500) return;
+    windMask.lastTry = now;
+    if (![[0, 0], [250, 120], [-300, 40], [520, -200]].some(([x, y]) => heightAt(x, y) !== 0)) return;   // wait until the terrain heights exist
+    const lo = frame.toLocal(DRAW_AREA[0], DRAW_AREA[1]), hi = frame.toLocal(DRAW_AREA[2], DRAW_AREA[3]);
+    const box = { minX: Math.min(lo[0], hi[0]), maxX: Math.max(lo[0], hi[0]), minY: Math.min(lo[1], hi[1]), maxY: Math.max(lo[1], hi[1]) };
+    box.w = box.maxX - box.minX; box.h = box.maxY - box.minY;
+    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = Math.max(64, Math.round(512 * box.h / box.w));
+    const texture = new THREE.CanvasTexture(canvas); texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter; texture.generateMipmaps = false;
+    Object.assign(windMask, { canvas, ctx: canvas.getContext('2d'), texture, box, ready: true });
+    const CELL = 25, nx = Math.ceil(box.w / CELL), ny = Math.ceil(box.h / CELL);
+    const pos = new Float32Array((nx + 1) * (ny + 1) * 3), uv = new Float32Array((nx + 1) * (ny + 1) * 2), idx = new Uint32Array(nx * ny * 6);
+    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
+      const k = j * (nx + 1) + i, x = box.minX + box.w * i / nx, y = box.minY + box.h * j / ny;
+      pos.set([x, y, heightAt(x, y) + 0.35], k * 3); uv.set([i / nx, j / ny], k * 2);
+    }
+    let q = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.set([a, b, c, b, d, c], q); q += 6; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, 200), Math.hypot(box.w, box.h) / 2 + 400);
+    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
+      uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uNightMix: Uni.uNightMix, uMask: { value: texture } },
+      vertexShader: 'varying vec2 vW, vUv;\nvoid main() { vW = position.xy; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform float uTime, uNightMix; uniform vec3 uWind; uniform sampler2D uMask; varying vec2 vW, vUv;
+        void main() {
+          float m = texture2D(uMask, vUv).r; if (m < 0.02) discard;
+          vec2 d = uWind.xy, pd = vec2(-d.y, d.x);
+          float a = dot(vW, d) * 0.045 - uTime * (0.9 + 1.4 * uWind.z);                       // bands about 140 m apart, travelling with the wind
+          float warp = sin(dot(vW, pd) * 0.03 + uTime * 0.2) * 1.3 + sin(dot(vW, pd) * 0.071 - uTime * 0.13) * 0.8;
+          float v = clamp(0.35 * (sin(a + warp) + 0.5 * sin(a * 2.3 + warp * 1.7 + 1.3)), -1.0, 1.0);
+          vec3 col = v > 0.0 ? vec3(1.0, 0.97, 0.78) : vec3(0.04, 0.07, 0.02);                 // light where the crop turns to the sun, dark where it lies over
+          gl_FragColor = vec4(col, abs(v) * m * clamp(uWind.z, 0.0, 1.6) * 0.16 * (1.0 - 0.7 * uNightMix));
+        }` });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; windRipple.add(mesh);
+    drawWindMask();
+  }
+  $('windVis').addEventListener('change', e => { WIND.on = e.target.checked; syncAnim(); map.triggerRepaint(); });
+  $('windStrength').addEventListener('input', e => { WIND.user = Number(e.target.value) / 100; syncAnim(); map.triggerRepaint(); });
   let smokeOn = $('smokeVis').checked;
   let railwayModelsOn = $('railModelsVis').checked;
   let roadBridgeModelsOn = $('roadBridgeModelsVis').checked;
@@ -3149,6 +3321,8 @@ async function start() {
       borderRoot.visible = borderModelsOn && borderModelsShown > 0 && zoom >= BORDER_MODEL_MIN_ZOOM;
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
       farmLifeRoot.visible = farmLifeOn && farmLifeActiveCount > 0 && zoom >= FARM_LIFE_MIN_ZOOM;
+      if (WIND.on && !windMask.ready && zoom >= FARM_LIFE_MIN_ZOOM - 0.5) buildWindRipple(performance.now());
+      windRipple.visible = WIND.on && windMask.ready && windMask.any > 0 && zoom >= FARM_LIFE_MIN_ZOOM - 0.5;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
       if (tourPinGroup.visible) updateTourPins(zoom);
       if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
@@ -3171,6 +3345,7 @@ async function start() {
       r.info.reset();
       const tsec = performance.now() / 1000;
       Uni.uTime.value = tsec;
+      stepWind(tsec);
       Uni.uLift.value = 0.08 + 0.3 * mPerPx(zoom);
       if (boatGroup.visible && boats.length) updateBoats(tsec);
       if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
@@ -3199,7 +3374,7 @@ async function start() {
   const makeSmokeMaterial = colour => new THREE.ShaderMaterial({
     vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG,
     transparent: true, depthWrite: false, depthTest: true,
-    uniforms: { uTime: Uni.uTime, uSmoke: { value: smokeTexture },
+    uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uSmoke: { value: smokeTexture },
       uSmokeColor: { value: new THREE.Color(colour) }, uSizeScale: { value: 1 }, uNightMix: Uni.uNightMix },
   });
   const smokeMaterial = makeSmokeMaterial(0xb8bdc1);
@@ -3223,7 +3398,7 @@ async function start() {
                 uHiFrom: { value: waterHi }, uHiTo: { value: waterHiTarget },
                 uLoFrom: { value: waterLo }, uLoTo: { value: waterLoTarget } },
   });
-  const treeUniforms = (from, to) => ({ uYear: Uni.uYear, uLeafFrom: { value: from }, uLeafTo: { value: to },
+  const treeUniforms = (from, to) => ({ uYear: Uni.uYear, uTime: Uni.uTime, uWind: Uni.uWind, uLeafFrom: { value: from }, uLeafTo: { value: to },
     uSeasonMix: Uni.uSeasonMix, uNightMix: Uni.uNightMix, uTrunk: { value: trunkRGB } });
   const treeMaterials = [
     new THREE.ShaderMaterial({ vertexShader: TREE_VERT, fragmentShader: TREE_FRAG, uniforms: treeUniforms(leafBroad, leafBroadTarget) }),
@@ -3232,7 +3407,7 @@ async function start() {
   const mistBounds = new THREE.Vector4(lbW, lbS, lbE, lbN);
   const mistMaterial = new THREE.ShaderMaterial({
     vertexShader: MIST_VERT, fragmentShader: MIST_FRAG, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
-    uniforms: { uTime: Uni.uTime, uColor: { value: new THREE.Vector3(...rgb('#f1f5f6')) }, uOpacity: { value: 0.42 },
+    uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uColor: { value: new THREE.Vector3(...rgb('#f1f5f6')) }, uOpacity: { value: 0.42 },
       uNightMix: Uni.uNightMix, uBounds: { value: mistBounds } },
   });
 
@@ -3595,6 +3770,7 @@ async function start() {
   function wantedFps() {
     if (document.hidden) return 0;
     if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown()) return Math.min(animTarget, idleCap);
+    if (windShown()) return Math.min(animTarget, WIND_FPS, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
     return mistOn && sceneParts.mist ? MIST_FPS : 0;
   }
@@ -5468,8 +5644,10 @@ async function start() {
     if (force || s.base !== slots.base) {
       const df = dateF(y);
       baseDefs.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, ['all', d.kf, ...df], { validate: false }));
-      for (const id of ['base-fields-texture', 'base-fields-outline'])
-        if (map.getLayer(id)) map.setFilter(id, ['all', K('fields'), ...df], { validate: false });
+      for (const look of fieldTexLooks)
+        if (map.getLayer(fieldTexId(look))) map.setFilter(fieldTexId(look), fieldTexFilter(look, df), { validate: false });
+      if (map.getLayer('base-fields-outline')) map.setFilter('base-fields-outline', ['all', K('fields'), ...df], { validate: false });
+      for (const d of RIG_LAYERS) if (map.getLayer(d.id)) map.setFilter(d.id, rigFilter(d, df), { validate: false });
       if (map.getLayer('urban-ground')) map.setFilter('urban-ground', ['all', ['==', ['get', 'kind'], 'urban'], ...df], { validate: false });
       setBankFilters(y);
       if (map.getLayer('grass-texture')) map.setFilter('grass-texture', ['all', K('green'), ['!', ['in', ['get', 'cls'], ['literal', NO_GRASS_TEXTURE]]], ...df], { validate: false });
@@ -5585,25 +5763,35 @@ async function start() {
   // While scrubbing, apply the current year at a capped cadence. This keeps the map visibly
   // developing beneath the slider without making every pointer event rebuild MapLibre filters.
   // applyFilters() still touches each source only when its precomputed change-point slot changes.
-  // Colour and pattern of the field layers for the current season and era.
+  // Colour and pattern of the field layers for the current season.
   function applyFieldLook() {
     // The images must exist before the layer asks for them: a pattern that is missing while a tile is built either draws
     // as flat colour or forces that tile to rebuild once the image turns up. After prewarming this costs nothing.
     fieldTextures.ensure(currentSeason);
-    if (map.getLayer('base-fields-base')) map.setPaintProperty('base-fields-base', 'fill-color', fieldColour(currentSeason, fieldEra));
-    if (map.getLayer('base-fields-texture')) map.setPaintProperty('base-fields-texture', 'fill-pattern', fieldPattern(currentSeason, fieldEra));
+    if (map.getLayer('base-fields-base')) map.setPaintProperty('base-fields-base', 'fill-color', fieldColour(currentSeason));
+    for (const look of fieldTexLooks)
+      if (map.getLayer(fieldTexId(look))) map.setPaintProperty(fieldTexId(look), 'fill-pattern', fieldPatternOf(look, currentSeason));
+    for (const d of RIG_LAYERS) if (map.getLayer(d.id)) map.setPaintProperty(d.id, 'line-color', rigColour(currentSeason, d.colour));
   }
-  function syncFieldEra() {
-    const era = fieldEraAt(year());
-    if (era === fieldEra) return;
-    fieldEra = era;
-    applyFieldLook();
+  // Tell the map what each field is showing this year. Only fields whose look changed are touched.
+  function syncFieldLooks(force = false) {
+    const y = year(), early = y < FIELD_ERA_CUT;
+    if (early !== rigShown) {                                   // the curved ridges exist only before the cut: opacity, so no tile rebuild
+      rigShown = early;
+      for (const d of RIG_LAYERS) if (map.getLayer(d.id)) map.setPaintProperty(d.id, 'line-opacity', rigOpacity(d));
+    }
+    for (const f of fieldFeatures) {
+      const id = f.properties._fid, now = fieldCropAt(fieldLookById.get(id), y).look;
+      if (!force && fieldLookShown.get(id) === now) continue;
+      fieldLookShown.set(id, now);
+      map.setFeatureState({ source: 'base', id }, { look: now });
+    }
   }
   function onYearChange(force = false) {
     const t0 = performance.now();
     updateTimelineLabel();
     Uni.uYear.value = year();
-    syncFieldEra();
+    syncFieldLooks();
     updateFarmLifeVisibility();
     refreshWindowEra();
     const buildingsChanged = force || slotOf(buildingPts, year()) !== slots.buildings;
@@ -5732,7 +5920,7 @@ async function start() {
   });
   $('texVis').addEventListener('change', e => {
     const v = e.target.checked ? 'visible' : 'none';
-    ['grass-texture', 'forest-litter', 'forest-needles', 'base-fields-texture'].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+    ['grass-texture', 'forest-litter', 'forest-needles', ...fieldTexLooks.map(fieldTexId), ...RIG_LAYERS.map(d => d.id)].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
   });
   // A missing image can still be generated immediately, but the complete 4-state set is
   // also prepared in idle slices after the first map frame (rather than during timeline input).
@@ -7171,7 +7359,7 @@ async function start() {
 
   // ============================================================ popups / picking
   const PICK = ['master-footprints'];
-  const BASE_PICK = ['base-fields-outline', 'base-fields-texture', 'base-fields-base',
+  const BASE_PICK = ['base-fields-outline', 'base-fields-base',
     'base-water', 'base-river', 'base-stream', 'urban-ground', 'base-green', 'base-wood'];
   const row = (k, v) => v === undefined || v === null || v === '' || v === 'null' ? '' : `<div><b>${esc(k)}</b> ${esc(v)}</div>`;
 
@@ -7396,8 +7584,25 @@ setInterval(() => {
   }
 
   // ============================================================ go
+  // Curved ridge lines for every field whose pre-Improvement look is rig-and-furrow.
+  function buildRigFeatures() {
+    const out = [];
+    for (const f of fieldFeatures) {
+      const look = fieldLookById.get(f.properties._fid);
+      if (!look || !RIG_LOOKS.includes(look.earlyLook)) continue;
+      const d = FIELD_DIRECTIONS[look.dir] || FIELD_DIRECTIONS[0], len = Math.hypot(d.dx, d.dy);
+      farmFeaturePolygons(f).forEach((poly, pi) => {
+        const lines = buildRigLines(poly.rings, [d.dx / len, d.dy / len], { rng: mulberry32(farmHash(`${f.properties._fid}:${pi}:rig`)) });
+        for (const [kind, set] of [['furrow', lines.furrows], ['crest', lines.crests]]) for (const line of set)
+          out.push({ type: 'Feature', properties: { kind, look: look.earlyLook, _from: f.properties._from, _to: f.properties._to },
+            geometry: { type: 'LineString', coordinates: line.map(([x, y]) => frame.toLonLat(x, y).map(v => +v.toFixed(7))) } });
+      });
+    }
+    return { type: 'FeatureCollection', features: out };
+  }
   map.on('load', () => {
     try {
+      map.getSource('rig')?.setData(buildRigFeatures());
       const cam = map.cameraForBounds([[W, S], [E, N]], { padding: 24 });
       HOME = { center: AREA_CENTRE, zoom: cam.zoom, pitch: DEFAULT_PITCH, bearing: DEFAULT_BEARING };
       map.setMinZoom(Math.max(cam.zoom - 0.4, 8));
@@ -7422,7 +7627,7 @@ setInterval(() => {
     }
   });
 
-  window.__viewer = { map, stats, Uni, fieldEra: () => fieldEra, fieldTextures: { get stats() { return { ...fieldTextures.stats }; }, get keys() { return fieldTextures.keys; }, missing: s => fieldTextures.missing(s) }, treeGroup, waterGroup, mistGroup, boatGroup, birdGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, ambientLight, sunLight,
+  window.__viewer = { map, stats, Uni, fieldLooks: () => Object.fromEntries(fieldLookShown), fieldTextures: { get stats() { return { ...fieldTextures.stats }; }, get keys() { return fieldTextures.keys; }, missing: s => fieldTextures.missing(s) }, treeGroup, waterGroup, mistGroup, boatGroup, birdGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, ambientLight, sunLight,
     get farmLifeOn() { return farmLifeOn; }, set farmLifeOn(v) { farmLifeOn = !!v; syncAnim(); map.triggerRepaint(); },
     get farmLifeActors() { return farmLifeActors.map(a => ({ kind: a.kind, activity: a.activity ?? null, model: a.modelKey ?? null, fieldId: a.fieldId ?? null, crop: a.crop ?? null, visible: !!a.root.visible, from: a.from, to: a.to })); },
     get farmLifeRules() { return { models: FR.FARM_MODEL_FILES, workers: FR.WORKER_RULES, machines: FR.MACHINE_RULES, props: FR.PROP_RULES }; },

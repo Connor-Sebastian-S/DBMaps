@@ -1437,3 +1437,124 @@ export function pickModelHit(THREE, items, proj, matrixOf, ndcX, ndcY) {
   }
   return best && best.item;
 }
+
+// ============================================================ water banks
+// A bank belongs on the edge between water and land, not on an edge between two bits of water. Each water polygon used to draw its own
+// outline, so when the river is reshaped by adding a polygon (or two overlapping copies of it are present), the shared edge gets a
+// bank down the middle of the river. This builds the bank lines instead:
+//   * every edge of every water polygon is cut where other water polygons' boundaries cross it (and at least every `step` metres);
+//   * for each piece a probe is placed just OUTSIDE the polygon (`probe` metres from the edge). If the probe is water in another
+//     polygon, the piece is interior for as long as that polygon is shown, and the bank is hidden for exactly those years;
+//   * the rest of the piece's years remain as a dated bank line. Neighbouring pieces with identical years are merged.
+// Testing the far side, rather than "does it touch another polygon", is what keeps duplicate polygons (same outline twice) from erasing
+// each other's banks, and it also bridges the small gaps left by edges that do not quite snap (up to about `probe` metres).
+// Input features need `_from` / `_to` (years, inclusive) and optionally `_bank_hard_from`; Polygon and MultiPolygon parts are
+// treated separately. Output: LineString features with `_from`, `_to`, `_bank_hard_from`, `cls`.
+const M_PER_LAT = 110574, M_PER_LON_EQ = 111320;
+export function buildBankLines(features, { probe = 1.2, step = 8, noYear = 99999 } = {}) {
+  const parts = [];
+  let lon0 = null, lat0 = null;
+  const rawParts = [];
+  for (const f of features) {
+    const g = f.geometry; if (!g) continue;
+    const polys = g.type === 'Polygon' ? [g.coordinates] : g.type === 'MultiPolygon' ? g.coordinates : [];
+    for (const poly of polys) { rawParts.push({ f, poly }); if (lon0 === null && poly[0]?.[0]) [lon0, lat0] = poly[0][0]; }
+  }
+  if (lon0 === null) return [];
+  const kx = M_PER_LON_EQ * Math.cos(lat0 * Math.PI / 180);
+  const toXY = ([lon, lat]) => [(lon - lon0) * kx, (lat - lat0) * M_PER_LAT];
+  const toLL = ([x, y]) => [+(lon0 + x / kx).toFixed(7), +(lat0 + y / M_PER_LAT).toFixed(7)];
+  for (const { f, poly } of rawParts) {
+    const p = f.properties || {};
+    const rings = poly.map(r => r.map(toXY));
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    for (const [x, y] of rings[0]) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+    parts.push({ rings, bbox: [x0, y0, x1, y1], from: Number.isFinite(p._from) ? p._from : -noYear, to: Number.isFinite(p._to) ? p._to : noYear,
+                 hard: Number.isFinite(p._bank_hard_from) ? p._bank_hard_from : noYear, cls: p.cls, id: p.id });
+  }
+  // Each part gets two small indexes over its edges so a test only looks at the edges that are actually nearby:
+  // `rows` buckets edges by the horizontal strips they span (for point-in-polygon rays), `cells` by grid cell (for "which edges are near this one").
+  const CELL = 25;
+  for (const part of parts) {
+    part.edges = []; part.rows = new Map(); part.cells = new Map();
+    for (const r of part.rings) for (let j = 0; j < r.length - 1; j++) part.edges.push([r[j][0], r[j][1], r[j + 1][0], r[j + 1][1]]);
+    part.edges.forEach((e, i) => {
+      const ya = Math.floor(Math.min(e[1], e[3]) / CELL), yb = Math.floor(Math.max(e[1], e[3]) / CELL), xa = Math.floor(Math.min(e[0], e[2]) / CELL), xb = Math.floor(Math.max(e[0], e[2]) / CELL);
+      for (let r = ya; r <= yb; r++) { let row = part.rows.get(r); if (!row) part.rows.set(r, row = []); row.push(i); for (let c = xa; c <= xb; c++) { const k = r * 100003 + c; let cell = part.cells.get(k); if (!cell) part.cells.set(k, cell = []); cell.push(i); } }
+    });
+  }
+  const inside = (x, y, part) => {                                   // even-odd over the outer ring and its holes
+    const b = part.bbox; if (x < b[0] || x > b[2] || y < b[1] || y > b[3]) return false;
+    const row = part.rows.get(Math.floor(y / CELL)); if (!row) return false;
+    let n = 0;
+    for (const i of row) { const e = part.edges[i]; if ((e[1] > y) !== (e[3] > y) && x < (e[2] - e[0]) * (y - e[1]) / (e[3] - e[1]) + e[0]) n++; }
+    return (n & 1) === 1;
+  };
+  const edgesNear = (part, x0, y0, x1, y1) => {                      // indexes of this part's edges within reach of a box
+    const out = new Set(), ya = Math.floor(y0 / CELL), yb = Math.floor(y1 / CELL), xa = Math.floor(x0 / CELL), xb = Math.floor(x1 / CELL);
+    for (let r = ya; r <= yb; r++) for (let c = xa; c <= xb; c++) { const cell = part.cells.get(r * 100003 + c); if (cell) for (const i of cell) out.add(i); }
+    return out;
+  };
+  // Years in [from, to] left once the (sorted, merged) hidden spans are removed.
+  const subtractYears = (from, to, hidden) => {
+    const out = []; let cur = from;
+    for (const [a, b] of hidden) { if (b < cur) continue; if (a > to) break; if (a > cur) out.push([cur, a - 1]); cur = Math.max(cur, b + 1); if (cur > to) break; }
+    if (cur <= to) out.push([cur, to]);
+    return out;
+  };
+  const mergeSpans = spans => {
+    const s = spans.slice().sort((a, b) => a[0] - b[0]), out = [];
+    for (const sp of s) { if (out.length && sp[0] <= out[out.length - 1][1] + 1) out[out.length - 1][1] = Math.max(out[out.length - 1][1], sp[1]); else out.push([sp[0], sp[1]]); }
+    return out;
+  };
+  const lines = [];
+  parts.forEach((P, pi) => {
+    // other parts that can possibly sit within reach of this one
+    const near = []; parts.forEach((Q, qi) => { if (qi !== pi && Q.bbox[0] - 2 * probe <= P.bbox[2] && Q.bbox[2] + 2 * probe >= P.bbox[0] && Q.bbox[1] - 2 * probe <= P.bbox[3] && Q.bbox[3] + 2 * probe >= P.bbox[1] && Q.from <= P.to && Q.to >= P.from) near.push(Q); });
+    for (const ring of P.rings) {
+      const runs = [];                                                // { sig, spans, pts }
+      for (let i = 0; i < ring.length - 1; i++) {
+        const [ax, ay] = ring[i], [bx, by] = ring[i + 1], dx = bx - ax, dy = by - ay, len = Math.hypot(dx, dy);
+        if (len < 1e-6) continue;
+        const ts = new Set([0, 1]);
+        for (let k = 1; k < Math.ceil(len / step); k++) ts.add(k * step / len);
+        const ex0 = Math.min(ax, bx) - probe, ex1 = Math.max(ax, bx) + probe, ey0 = Math.min(ay, by) - probe, ey1 = Math.max(ay, by) + probe;
+        for (const Q of near) for (const ei of edgesNear(Q, ex0, ey0, ex1, ey1)) {
+          const [cx, cy, ex, ey] = Q.edges[ei], rx = ex - cx, ry = ey - cy, den = dx * ry - dy * rx;
+          if (Math.abs(den) > 1e-9) {                                 // crossing
+            const t = ((cx - ax) * ry - (cy - ay) * rx) / den, u = ((cx - ax) * dy - (cy - ay) * dx) / den;
+            if (t > 0 && t < 1 && u >= 0 && u <= 1) ts.add(t);
+          }
+          for (const [qx, qy] of [[cx, cy], [ex, ey]]) {              // a vertex of the other polygon lying on this edge
+            const t = ((qx - ax) * dx + (qy - ay) * dy) / (len * len);
+            if (t > 0 && t < 1 && Math.abs((qx - ax) * dy - (qy - ay) * dx) / len < probe) ts.add(t);
+          }
+        }
+        const tl = [...ts].sort((a, b) => a - b), nx = -dy / len, ny = dx / len;
+        for (let k = 0; k < tl.length - 1; k++) {
+          if (tl[k + 1] - tl[k] < 1e-9) continue;
+          const tm = (tl[k] + tl[k + 1]) / 2, mx = ax + dx * tm, my = ay + dy * tm;
+          // the probe is whichever side of the edge is not this polygon's own water
+          const p1 = [mx + nx * probe, my + ny * probe], p2 = [mx - nx * probe, my - ny * probe];
+          const in1 = inside(p1[0], p1[1], P), in2 = inside(p2[0], p2[1], P);
+          let hiddenSpans = [];
+          if (in1 !== in2) {
+            const q = in1 ? p2 : p1;
+            for (const Q of near) if (inside(q[0], q[1], Q)) hiddenSpans.push([Math.max(Q.from, P.from), Math.min(Q.to, P.to)]);
+          }
+          const spans = subtractYears(P.from, P.to, mergeSpans(hiddenSpans)), sig = JSON.stringify(spans);
+          const seg = [[ax + dx * tl[k], ay + dy * tl[k]], [ax + dx * tl[k + 1], ay + dy * tl[k + 1]]];
+          const last = runs[runs.length - 1];
+          if (last && last.sig === sig) last.pts.push(seg[1]); else runs.push({ sig, spans, pts: [seg[0], seg[1]] });
+        }
+      }
+      if (runs.length > 1 && runs[0].sig === runs[runs.length - 1].sig) {          // the ring's start is not a break in the bank
+        const tail = runs.pop(); runs[0].pts = tail.pts.concat(runs[0].pts.slice(1));
+      }
+      for (const run of runs) for (const [a, b] of run.spans)
+        if (run.pts.length >= 2) lines.push({ type: 'Feature', properties: { kind: 'bank', cls: P.cls, _from: a, _to: b, _bank_hard_from: P.hard },
+          geometry: { type: 'LineString', coordinates: run.pts.map(toLL) } });
+    }
+  });
+  return lines;
+}

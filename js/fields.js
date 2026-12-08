@@ -89,26 +89,28 @@ export const FIELD_CROPS = {
     autumn: { type: 'patches', base: '#776a46', blobs: ['#907b4b', '#6c593b', '#9d8b54'], blades: ['#8a7c49', '#a09359'], blobCount: 27, bladeCount: 150, bladeLength: 0.7 },
     winter: { type: 'mud', base: '#665743', ridge: '#817057', furrow: '#493d30', clods: ['#756247', '#524431'], puddles: 15, grassTufts: ['#78805a', '#96916d'], tuftCount: 65, frost: 0.10 },
   } },
-  // ---- Before the Improvement (see FIELD_ERA_CUT): broad rig-and-furrow ridges carrying oats and bere (the old Scots
-  // barley), and rough outfield grazing. weight 0 = never chosen at random, only reached through earlyLookCrop().
-  // `marks` are drawn along the ridge crests only: seedlings, ripe crop, stubble or weeds.
-  rigOats: { weight: 0, type: 'rig', seasons: {
-    spring: { type: 'rig', spacing: 28, base: '#6f5a3b', ridge: '#86694a', furrow: '#4a3626', clods: ['#7a5f42', '#5b4630'], marks: { kind: 'seedlings', colours: ['#7eae4e', '#94c15b'], spacing: 3.4, band: 0.42 } },
-    summer: { type: 'rig', spacing: 28, base: '#7d7b45', ridge: '#8a8446', furrow: '#3f3a24', clods: ['#7d7a45'], marks: { kind: 'ripe', colours: ['#a9a85a', '#c2b768', '#98a050'], spacing: 0.9, band: 0.5 } },
-    autumn: { type: 'rig', spacing: 28, base: '#8a7a55', ridge: '#8f7d56', furrow: '#4a3b2a', clods: ['#7c6a49'], marks: { kind: 'stubble', colours: ['#d4c394', '#bda77a'], spacing: 2.4, band: 0.5 } },
-    winter: { type: 'rig', spacing: 28, base: '#5f503b', ridge: '#6d5a42', furrow: '#35291f', clods: ['#6a5842', '#4a3b2d'], wet: ['#4f5a5c'], frost: 0.08 },
+  // ---- Before the Improvement (see FIELD_ERA_CUT): rig-and-furrow oats, bere (the old Scots barley) and plain ploughland, and rough
+  // outfield grazing. weight 0 = never chosen at random, only reached through earlyLookCrop().
+  // The ridges themselves are not in the texture: they are curved vector lines drawn over it (js/rig.js, rig-* layers), because a tiled
+  // image can only repeat straight stripes. So these looks are worked soil in the colour of the crop, and each season's `lines` give
+  // the colours of the furrow, the crest and the crop growing along the crest (crop: null = bare).
+  rigOats: { weight: 0, type: 'soil', seasons: {
+    spring: { type: 'soil', furrows: false, base: '#745c3f', ridge: '#7d6344', furrow: '#6a5238', clods: ['#7a5f42', '#5b4630', '#86694a'], lines: { furrow: '#3f2f21', crest: '#8a6c4a', crop: '#86b457' } },
+    summer: { type: 'soil', furrows: false, base: '#8a8446', ridge: '#938a4a', furrow: '#7a7440', clods: ['#a39d58', '#7d7a45', '#b0a862'], lines: { furrow: '#4a4326', crest: '#9c944f', crop: '#c7b966' } },
+    autumn: { type: 'soil', furrows: false, base: '#8a7a55', ridge: '#92825c', furrow: '#7a6a49', clods: ['#a8946a', '#7c6a49'], lines: { furrow: '#4a3b2a', crest: '#9a8660', crop: '#d8c898' } },
+    winter: { type: 'mud', furrows: false, base: '#5f503b', clods: ['#6a5842', '#4a3b2d'], puddles: 14, lines: { furrow: '#2f261d', crest: '#6f5c44', crop: null }, frost: 0.08 },
   } },
-  rigBere: { weight: 0, type: 'rig', seasons: {
-    spring: { type: 'rig', spacing: 28, base: '#715c3d', ridge: '#8a6d4c', furrow: '#4a3626', clods: ['#7a5f42', '#5b4630'], marks: { kind: 'seedlings', colours: ['#86b857', '#9cc867'], spacing: 3.4, band: 0.42 } },
-    summer: { type: 'rig', spacing: 28, base: '#8d8445', ridge: '#968a48', furrow: '#403a25', clods: ['#8a8244'], marks: { kind: 'ripe', colours: ['#c9b868', '#bba85a', '#d6c57a'], spacing: 0.9, band: 0.5 } },
-    autumn: { type: 'rig', spacing: 28, base: '#8c7c58', ridge: '#927f58', furrow: '#4a3b2a', clods: ['#7c6a49'], marks: { kind: 'stubble', colours: ['#cdb988', '#b8a06f'], spacing: 2.6, band: 0.5 } },
-    winter: { type: 'rig', spacing: 28, base: '#5f503b', ridge: '#6d5a42', furrow: '#35291f', clods: ['#6a5842', '#4a3b2d'], wet: ['#4f5a5c'], frost: 0.08 },
+  rigBere: { weight: 0, type: 'soil', seasons: {
+    spring: { type: 'soil', furrows: false, base: '#775f41', ridge: '#806646', furrow: '#6c543a', clods: ['#7a5f42', '#5b4630', '#8a6d4c'], lines: { furrow: '#3f2f21', crest: '#8d6f4c', crop: '#8cbb5d' } },
+    summer: { type: 'soil', furrows: false, base: '#948a47', ridge: '#9c914b', furrow: '#827a42', clods: ['#c0ae62', '#8a8244', '#cdbb72'], lines: { furrow: '#4b4427', crest: '#a39a52', crop: '#d2c070' } },
+    autumn: { type: 'soil', furrows: false, base: '#8c7c58', ridge: '#948360', furrow: '#7c6c4b', clods: ['#a8946a', '#7c6a49'], lines: { furrow: '#4a3b2a', crest: '#9c8862', crop: '#d2bd8a' } },
+    winter: { type: 'mud', furrows: false, base: '#5f503b', clods: ['#6a5842', '#4a3b2d'], puddles: 14, lines: { furrow: '#2f261d', crest: '#6f5c44', crop: null }, frost: 0.08 },
   } },
-  rigPlough: { weight: 0, type: 'rig', seasons: {
-    spring: { type: 'rig', spacing: 28, base: '#6f533a', ridge: '#8a6b47', furrow: '#4b3828', clods: ['#806144', '#5f472f'] },
-    summer: { type: 'rig', spacing: 28, base: '#76704a', ridge: '#7a7046', furrow: '#433a27', clods: ['#7c7048'], marks: { kind: 'weeds', colours: ['#8a8d4a', '#a09a52', '#6f8a46'], spacing: 6, band: 0.5 } },
-    autumn: { type: 'rig', spacing: 28, base: '#5f4934', ridge: '#7c6048', furrow: '#3d2f22', clods: ['#71553a', '#4c3928'] },
-    winter: { type: 'rig', spacing: 28, base: '#514333', ridge: '#665440', furrow: '#33291f', clods: ['#66513d', '#45372b'], wet: ['#4f5a5c'], frost: 0.08 },
+  rigPlough: { weight: 0, type: 'soil', seasons: {
+    spring: { type: 'soil', furrows: false, base: '#6f533a', ridge: '#785a3e', furrow: '#5f4731', clods: ['#806144', '#5f472f', '#8a6b47'], lines: { furrow: '#432f20', crest: '#8c6c48', crop: null } },
+    summer: { type: 'soil', furrows: false, base: '#76704a', ridge: '#7c7448', furrow: '#686240', clods: ['#7c7048', '#8a8d4a', '#6f8a46'], lines: { furrow: '#433a27', crest: '#857b4e', crop: '#8a8d4a' } },
+    autumn: { type: 'soil', furrows: false, base: '#5f4934', ridge: '#684f38', furrow: '#523f2c', clods: ['#71553a', '#4c3928'], lines: { furrow: '#3d2f22', crest: '#7c6048', crop: null } },
+    winter: { type: 'mud', furrows: false, base: '#514333', clods: ['#66513d', '#45372b'], puddles: 14, lines: { furrow: '#33291f', crest: '#665440', crop: null }, frost: 0.08 },
   } },
   outfield: { weight: 0, type: 'patches', seasons: {
     spring: { type: 'patches', base: '#7f9a56', blobs: ['#8aa561', '#6c8c47', '#9bb26a', '#6a7d45'], blades: ['#6f8f4a', '#98ad62'], blobCount: 36, bladeCount: 230, bladeLength: 1.1 },
@@ -196,6 +198,21 @@ const EARLY_LOOK = { plough: 'rigPlough', barley: 'rigBere', oats: 'rigOats', pa
 export const earlyRuleCrop = crop => EARLY_RULE_CROP[crop] || crop;
 export const earlyLookCrop = ruleCrop => EARLY_LOOK[ruleCrop] || ruleCrop;
 
+// ---- crop rotation
+// From the Improvement until the mid-20th century an arable field did not keep one crop: it went round a cycle. These are the
+// classic Scottish courses: a cleaning/root crop, a grain crop sown down with grass seed, a hay cut, two years' grazing, then oats
+// (the second starts with potatoes, the crop that fed the Highlands). The cycle is anchored on the LAST rotation year, so in
+// ROTATION_TO every field shows exactly the crop it was authored with and the modern map is unchanged; before it, each year steps the
+// field one slot back round its cycle. After ROTATION_TO fields keep their authored crop (continuous cropping).
+// A feature can set `crop_rotation: none` to opt out, or `crop_rotation: roots,barley,hay,pasture` to give its own cycle.
+export const ROTATION_FROM = FIELD_ERA_CUT;
+export const ROTATION_TO = 1945;
+const ROTATIONS = [
+  ['roots', 'barley', 'hay', 'pasture', 'pasture', 'oats'],
+  ['potatoes', 'oats', 'barley', 'hay', 'pasture', 'pasture'],
+];
+const ROTATING = new Set(['barley', 'oats', 'potatoes', 'roots']);   // permanent pasture, meadow, fallow and generic ploughland do not rotate
+
 // -> { crop, dir, earlyCrop, earlyLook } for a GeoJSON feature. Deterministic.
 export function pickFieldLook(feature) {
   const props = feature.properties || {}, ring = outerRing(feature.geometry);
@@ -218,7 +235,35 @@ export function pickFieldLook(feature) {
     const given = CROP_SYNONYMS[String(props.crop_early ?? '').trim().toLowerCase()];
     earlyCrop = given && given !== 'arable' ? given : earlyRuleCrop(crop);
   }
-  return { crop, dir: nearestDirection(deg), earlyCrop, earlyLook: fixed ? crop : earlyLookCrop(earlyCrop) };
+  let rot = null;
+  const rotProp = String(props.crop_rotation ?? '').trim().toLowerCase();
+  if (!fixed && rotProp !== 'none' && rotProp !== 'fixed') {
+    let seq = null;
+    if (rotProp.includes(',')) {
+      const custom = rotProp.split(',').map(x => CROP_SYNONYMS[x.trim()]).filter(c => c && c !== 'arable');
+      if (custom.length >= 2) seq = custom;
+    }
+    if (!seq && ROTATING.has(crop)) seq = crop === 'potatoes' ? ROTATIONS[1] : crop === 'roots' ? ROTATIONS[0] : ROTATIONS[Math.floor(rnd() * ROTATIONS.length)];
+    if (seq) rot = { seq, i0: Math.max(0, seq.indexOf(crop)) };
+  }
+  return { crop, dir: nearestDirection(deg), earlyCrop, earlyLook: fixed ? crop : earlyLookCrop(earlyCrop), rot };
+}
+// What a field is doing in `year`: { rule } is the crop the farm-life rules see, { look } is how it is drawn.
+export function fieldCropAt(look, year) {
+  if (year < FIELD_ERA_CUT) return { rule: look.earlyCrop, look: look.earlyLook };
+  if (look.rot && year <= ROTATION_TO) {
+    const n = look.rot.seq.length, c = look.rot.seq[(((look.rot.i0 + year - ROTATION_TO) % n) + n) % n];
+    return { rule: c, look: c };
+  }
+  return { rule: look.crop, look: look.crop };
+}
+// Every look this field can ever show, and every rule crop it can ever have (the farm-life builder uses the second to decide which
+// workers, machines and props to prepare for it).
+export function fieldLooksOf(look) {
+  return [...new Set([look.earlyLook, look.crop, ...(look.rot ? look.rot.seq : [])])].sort();
+}
+export function fieldRuleCropsOf(look) {
+  return [...new Set([look.earlyCrop, look.crop, ...(look.rot ? look.rot.seq : [])])].sort();
 }
 export const fieldKey = (crop, dir) => `${crop}:${dir}`;
 export const fieldBaseColour = (crop, season) => {
@@ -376,7 +421,7 @@ export function fieldPatternPixels(crop, dirIndex, season) {
         }
       }
     });
-  } else if (type === 'ridges' || type === 'rig') {
+  } else if (type === 'ridges') {
     const row = rowGeometry(dir, spec.spacing || def.spacing || 9);
     const ridge = hexRGB(spec.ridge), furrow = hexRGB(spec.furrow);
     for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
@@ -389,21 +434,6 @@ export function fieldPatternPixels(crop, dirIndex, season) {
     const clods = palette(spec.clods || [spec.ridge]);
     for (let n = 0; n < 90; n++)                                                    // clods and stones
       blob(c, rnd() * S, rnd() * S, range(0.9, 2), range(0.7, 1.5), rnd() * Math.PI, pick(clods), range(0.4, 0.75));
-    if (type === 'rig') {
-      // Rig-and-furrow: standing water along the furrows in winter, and the crop (if any) on the crests only.
-      if (spec.wet) forEachRowMark(dir, row, 5, rnd, 3, 1.5, (x, y) => blob(c, x, y, range(2.2, 4), 1.1, heading, pickCol(spec.wet), range(0.2, 0.36)), 0);
-      const mk = spec.marks;
-      if (mk) {
-        const cols = palette(mk.colours);
-        forEachRowMark(dir, row, mk.spacing, rnd, mk.spacing * 0.8, row.M * mk.band, (x, y) => {
-          const col = pick(cols);
-          if (mk.kind === 'seedlings') blob(c, x, y, range(1.1, 1.8), 0.45, heading, col, 0.8);
-          else if (mk.kind === 'ripe') blob(c, x, y, 0.8, range(1.0, 1.5), heading + (rnd() - 0.5) * 0.5, col, 0.85);
-          else if (mk.kind === 'stubble') blob(c, x, y, 0.5, range(1.3, 1.9), heading + (rnd() - 0.5) * 0.4, col, 0.7);
-          else blob(c, x, y, range(0.8, 2), range(0.5, 1.2), rnd() * Math.PI, col, 0.6);                 // weeds
-        });
-      }
-    }
   } else if (type === 'drills') {
     const row = rowGeometry(dir, def.spacing || 5);
     const lines = palette(spec.lines), lw = spec.width, tram = def.tram ? hexRGB(spec.tramColour || spec.lines[0]) : null;
@@ -457,7 +487,16 @@ const FIELD_ID = /^field:([a-z]+):(\d+):(spring|summer|autumn|winter)$/;
 export function parseFieldImageId(id) { const m = FIELD_ID.exec(id); return m ? { key: `${m[1]}:${m[2]}`, season: m[3] } : null; }
 
 // Every distinct look (crop:direction) that the given features use.
-export const fieldKeysOf = features => [...new Set(features.flatMap(f => [f.properties?._field_key, f.properties?._field_key_early]).filter(Boolean))].sort();
+// Every (look, direction) image the given features can need: each feature carries `_looks_s` ('|barley|hay|...|') and `_field_dir`.
+export function fieldKeysOf(features) {
+  const keys = new Set();
+  for (const f of features) {
+    const p = f.properties || {};
+    if (p._looks_s == null || p._field_dir == null) continue;
+    for (const look of String(p._looks_s).split('|').filter(Boolean)) keys.add(fieldKey(look, p._field_dir));
+  }
+  return [...keys].sort();
+}
 
 // hasImage(id) / addImage(id, image) are the map's own (map.hasImage, map.addImage); nothing else here knows about MapLibre.
 export function createFieldTextureManager({ hasImage, addImage, now = () => (typeof performance !== 'undefined' ? performance.now() : Date.now()) }) {
