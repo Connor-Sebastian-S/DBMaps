@@ -74,7 +74,7 @@ const AREA = areaBounds(AREA_CENTRE, AREA_HALF_M);
 const DEM_BOUNDS = padBounds(AREA, 0.004);     // no terrain tiles are requested outside this
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const absUrl = u => /^(https?:)?\/\//.test(u) ? u : BASE + u;
-const LOCAL_DEM = 'tiles_masked/{z}/{x}/{y}.png';
+const LOCAL_DEM = 'tiles/{z}/{x}/{y}.png';
 const GLOBAL_DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
 const $ = id => document.getElementById(id);
