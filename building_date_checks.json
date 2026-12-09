@@ -1128,6 +1128,21 @@
       "from_year": 1828,
       "to_year": 1830
     },
+    "1017": {
+      "identity": "[\"\",\"old bridge\",\"bridge\",\"Polygon\",[-3.58962,56.56379]]",
+      "from_year": 1461,
+      "to_year": 1510
+    },
+    "1018": {
+      "identity": "[\"\",\"bishop brown bridge\",\"bridge\",\"Polygon\",[-3.58961,56.56378]]",
+      "from_year": 1513,
+      "to_year": 1749
+    },
+    "1019": {
+      "identity": "[\"\",\"bishop brown bridge remains\",\"\",\"Polygon\",[-3.58961,56.56377]]",
+      "from_year": 1750,
+      "to_year": null
+    },
     "1027": {
       "identity": "[\"\",\"st. jerome's chapel\",\"chapel\",\"Polygon\",[-3.57681,56.56425]]",
       "from_year": null,
