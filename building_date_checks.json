@@ -178,6 +178,16 @@
       "from_year": 1834,
       "to_year": null
     },
+    "246": {
+      "identity": "[\"osm:w810326559\",\"forestry and land scotland: dunkeld office\",\"office\",\"Polygon\",[-3.59906,56.56104]]",
+      "from_year": 1960,
+      "to_year": null
+    },
+    "247": {
+      "identity": "[\"osm:w810326560\",\"forestry and land scotland: dunkeld office\",\"yes\",\"Polygon\",[-3.5997,56.56092]]",
+      "from_year": 1960,
+      "to_year": null
+    },
     "283": {
       "identity": "[\"osm:w810427476\",\"house - stell park\",\"house\",\"Polygon\",[-3.58064,56.55988]]",
       "from_year": 2010,
@@ -773,6 +783,11 @@
       "from_year": 1780,
       "to_year": null
     },
+    "626": {
+      "identity": "[\"osm:w1020383376\",\"forestry and land scotland: dunkeld office\",\"yes\",\"Polygon\",[-3.59896,56.56079]]",
+      "from_year": 1960,
+      "to_year": null
+    },
     "695": {
       "identity": "[\"osm:w1102378618\",\"chalet\",\"chalet\",\"Polygon\",[-3.57187,56.55666]]",
       "from_year": 1985,
@@ -1103,6 +1118,11 @@
       "from_year": 1985,
       "to_year": null
     },
+    "1000": {
+      "identity": "[\"ohm:w200131178\",\"old prison\",\"prison\",\"Polygon\",[-3.59138,56.56483]]",
+      "from_year": 1714,
+      "to_year": 1743
+    },
     "1002": {
       "identity": "[\"ohm:w200914558\",\"palace (unfinished)\",\"palace\",\"Polygon\",[-3.59588,56.56555]]",
       "from_year": 1828,
@@ -1112,6 +1132,11 @@
       "identity": "[\"\",\"st. jerome's chapel\",\"chapel\",\"Polygon\",[-3.57681,56.56425]]",
       "from_year": null,
       "to_year": 1499
+    },
+    "1309": {
+      "identity": "[\"\",\"forestry and land scotland: dunkeld office\",\"\",\"Polygon\",[-3.5984,56.5612]]",
+      "from_year": 1960,
+      "to_year": null
     },
     "39_pre1913": {
       "identity": "[\"osm:w217396598,ohm:w202061512\",\"birnam hotel\",\"hotel\",\"Polygon\",[-3.57768,56.55945]]",
