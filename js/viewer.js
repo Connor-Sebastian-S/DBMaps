@@ -1,6 +1,6 @@
 // Viewer build: v22 automatic event surface placement + v21 warm window lighting.
 import * as THREE from 'three';
-import { areaBounds, padBounds, padBoundsM, buildBankLines, inBounds, centroid, generateTrees, localiseTrees, packTreeChunk,
+import { areaBounds, padBounds, padBoundsM, buildBankLines, dateConfidence, confidenceProps, dateRangeText, CONF_LABEL, inBounds, centroid, generateTrees, localiseTrees, packTreeChunk,
          buildTreeMeshes, buildWater, makeWaterTest, makeCorridors, transportClass,
          planMist, riverPaths, planBoats, boatState, buildBirdMesh, planBirds, tolerantHeight,
          makeFrame, Heightfield, terrariumM, mercX, mercY,
@@ -74,7 +74,7 @@ const AREA = areaBounds(AREA_CENTRE, AREA_HALF_M);
 const DEM_BOUNDS = padBounds(AREA, 0.004);     // no terrain tiles are requested outside this
 const BASE = location.origin + location.pathname.replace(/[^/]*$/, '');
 const absUrl = u => /^(https?:)?\/\//.test(u) ? u : BASE + u;
-const LOCAL_DEM = 'tiles/{z}/{x}/{y}.png';
+const LOCAL_DEM = 'tiles_masked/{z}/{x}/{y}.png';
 const GLOBAL_DEM = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 
 const $ = id => document.getElementById(id);
@@ -1157,6 +1157,7 @@ async function start() {
     const paveHard = Math.max(firstYear(p.pavement_hard_year, p.pavement_tarmac_year) ?? tarmacYear, paveGravel);
     return {
       from_year: from, to_year: to,
+      ...confidenceProps(p, from != null, to != null),          // _from_conf / _to_conf / _conf: how sure the dates are (see dateConfidence)
       _pave_ok: paveOk ? 1 : 0, _pave_gravel_from: paveGravel, _pave_hard_from: paveHard,
       _road_from: from == null ? -99999 : from,
       _road_to: to == null ? 99999 : to,
@@ -1258,7 +1259,8 @@ async function start() {
     }
   }
   if (master) master.features = master.features.map(f =>
-    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM), ...apronProps(f) } }));
+    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM), ...apronProps(f),
+      ...confidenceProps(f.properties || {}, toYear(f.properties?.from_year) != null, toYear(f.properties?.to_year) != null) } }));
   // The GLB path is stored per feature in properties.model. Resolve it against the
   // page URL so both project-relative paths (models/id.glb) and root-relative paths work.
   const MODEL_ASSET_REVISION = 'window-materials-v21-two-types-20261120';
@@ -1662,6 +1664,26 @@ async function start() {
     ] : []),
   ];
 
+  // "How sure are we?" overlay (curator tool): roads and buildings whose start or end date is approximate (amber) or conjectural (purple).
+  // Off by default. Filters follow the same change-points as the layers they sit on, so they cost no extra reloads (see applyFilters).
+  const CONF_COLOUR = ['match', ['get', '_conf'], 2, '#f0b429', 3, '#b04fd6', 'rgba(0,0,0,0)'];
+  const confRoadFilter = y => ['all', ['<=', ['get', '_road_from'], y], ['>=', ['get', '_road_to'], y], ['>=', ['get', '_conf'], 2]];
+  const confBuildingFilter = y => ['all', ...buildingDateF(y), ['>=', ['get', '_conf'], 2]];
+  const CONF_LAYERS = [
+    { id: 'conf-roads', type: 'fill', source: 'roadAreas', filter: confRoadFilter(y0), layout: { visibility: 'none' }, paint: { 'fill-color': CONF_COLOUR, 'fill-opacity': 0.6 } },
+    ...(master ? [
+      { id: 'conf-buildings', type: 'fill', source: 'master-buildings', filter: confBuildingFilter(y0), layout: { visibility: 'none' }, paint: { 'fill-color': CONF_COLOUR, 'fill-opacity': 0.5 } },
+      { id: 'conf-buildings-line', type: 'line', source: 'master-buildings', filter: confBuildingFilter(y0), layout: { visibility: 'none', 'line-join': 'round' },
+        paint: { 'line-color': CONF_COLOUR, 'line-width': groundWidth(2.4), 'line-opacity': 0.95 } },
+    ] : []),
+  ];
+  const setConfFilters = (which, y) => {
+    for (const d of CONF_LAYERS) {
+      const roads = d.source === 'roadAreas';
+      if ((which === 'roads') === roads && map.getLayer(d.id)) map.setFilter(d.id, roads ? confRoadFilter(y) : confBuildingFilter(y), { validate: false });
+    }
+  };
+
   const histMaps = (mapsCfg.maps || [])
     .filter(m => m.tiles && m.from_year != null && m.to_year != null)
     .sort((a, b) => a.from_year - b.from_year);
@@ -1826,6 +1848,7 @@ async function start() {
       paint: { 'fill-color': ['case', ['==', ['get', 'manual'], true], '#d98e5f', ['!=', ['get', 'from_year'], null], '#c9b8a0', '#b8b8b8'],
                'fill-outline-color': '#847868', 'fill-opacity': 1 } }] : []),   // flat footprints, draped on the terrain (also used for picking)
     ...CHANGE_LAYERS.map(({ max, ...spec }) => spec),
+    ...CONF_LAYERS,
     { id: 'outside-fog-image', type: 'raster', source: 'fogImage',
       paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
     { id: 'outside-fog', type: 'fill', source: 'fog',
@@ -5640,6 +5663,7 @@ async function start() {
       ROAD_AREA_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, roadFilters[d.filterKey], { validate: false }));
       setPavementFilters(y);
       setVergeFilter(y);
+      setConfFilters('roads', y);
     }
     if (force || s.base !== slots.base) {
       const df = dateF(y);
@@ -5660,12 +5684,18 @@ async function start() {
     }
     if (force || s.buildings !== slots.buildings) {
       syncBuildingFootprints(y);
+      setConfFilters('buildings', y);
       setApronFilters(y);
       SHADOW_LAYER_IDS.forEach(id => map.getLayer(id) && map.setFilter(id, ['all', ...buildingDateF(y)], { validate: false }));
       updateModelVisibility();
     }
     Object.assign(slots, s);
   }
+
+  $('confVis').addEventListener('change', e => {
+    CONF_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', e.target.checked ? 'visible' : 'none'));
+    map.triggerRepaint();
+  });
 
   // ============================================================ historic maps
   let lastActiveMapsText = null;
@@ -7380,14 +7410,10 @@ async function start() {
       return text;
     } catch (err) { console.warn('Could not load note', raw, err); return null; }
   }
-  const dateLabel = p => {
-    const f = toYear(p.from_year), t = toYear(p.to_year);
-    if (f == null && t == null) return 'Throughout the timeline';
-    if (f == null) return `Until ${t}`;
-    if (t == null) return `${f} \u2013 present`;
-    return f === t ? String(f) : `${f} \u2013 ${t}`;
-  };
-  const years = p => row('years', `${p.from_year ?? '(none)'} \u2013 ${p.to_year ?? '(none)'}`);
+  // Visitors see the confidence in the wording ("c. 1809", "possibly 1823"); curators see the numbers and warnings.
+  const dateLabel = p => { const c = dateConfidence(p); return dateRangeText(toYear(p.from_year), toYear(p.to_year), c.from, c.to); };
+  const confTag = c => c ? ` (${CONF_LABEL[c]})` : '';
+  const years = p => { const c = dateConfidence(p); return row('years', `${p.from_year ?? '(none)'}${p.from_year != null ? confTag(c.from) : ''} \u2013 ${p.to_year ?? '(none)'}${p.to_year != null ? confTag(c.to) : ''}`); };
 
   // Visitors: name, dates, note. Curators: every stored property plus data-quality flags.
   const visitorHtml = async (fallback, p) => {
@@ -7396,12 +7422,17 @@ async function start() {
   };
   const curatorHtml = async (title, p) => {
     const note = await noteText(p.notes);
-    const SKIP = new Set(['notes', 'from_year', 'to_year']);
+    const SKIP = new Set(['notes', 'from_year', 'to_year', 'from_conf', 'to_conf', 'date_conf']);
+    const conf = dateConfidence(p);
     const keys = Object.keys(p).filter(k => !k.startsWith('_') && !SKIP.has(k)).sort((a, b) => ['id', 'name'].indexOf(b) - ['id', 'name'].indexOf(a));
     const fields = keys.map(k => row(k, typeof p[k] === 'object' && p[k] !== null ? JSON.stringify(p[k]) : p[k])).join('');
     const flags = [
       toYear(p.from_year) == null && 'No start year: shown from the start of the timeline',
       toYear(p.to_year) == null && 'No end year: shown up to the present',
+      toYear(p.from_year) != null && conf.from === 0 && 'Start year: confidence not recorded (from_conf: 1 confirmed, 2 approximate, 3 conjectural)',
+      toYear(p.to_year) != null && conf.to === 0 && 'End year: confidence not recorded (to_conf: 1 confirmed, 2 approximate, 3 conjectural)',
+      toYear(p.from_year) != null && conf.from === 3 && 'Start year is conjectural',
+      toYear(p.to_year) != null && conf.to === 3 && 'End year is conjectural',
       !p.name && 'No name',
       !p.src && !p.date_src && 'No source recorded',
       p.notes && note == null ? `Note could not be loaded (${p.notes})` : (!p.notes && 'No note'),

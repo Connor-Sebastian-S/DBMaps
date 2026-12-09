@@ -1558,3 +1558,45 @@ export function buildBankLines(features, { probe = 1.2, step = 8, noYear = 99999
   });
   return lines;
 }
+
+// ============================================================ date confidence
+// How sure are we of a start or end date? Stored per feature as `from_conf` and `to_conf` (a single `date_conf` covers both when the
+// specific ones are absent):  1 = confirmed (documented),  2 = approximate (known to within a few years),  3 = conjectural (inferred).
+// No value means "not recorded", which is deliberately not the same as confirmed. Words are accepted as well as numbers.
+export const CONF = { UNKNOWN: 0, CONFIRMED: 1, APPROXIMATE: 2, CONJECTURAL: 3 };
+export const CONF_LABEL = { 1: 'confirmed', 2: 'approximate', 3: 'conjectural' };
+const CONF_WORDS = {
+  confirmed: 1, certain: 1, documented: 1, exact: 1, known: 1, sure: 1,
+  approximate: 2, approx: 2, circa: 2, ca: 2, c: 2, about: 2, probable: 2, likely: 2, estimated: 2,
+  conjectural: 3, conjecture: 3, conjectured: 3, uncertain: 3, speculative: 3, guess: 3, possible: 3, unknown: 3,
+};
+export function normaliseConfidence(v) {
+  if (v === null || v === undefined || v === '') return 0;
+  if (typeof v === 'number') return v === 1 || v === 2 || v === 3 ? v : 0;
+  const t = String(v).trim().toLowerCase().replace(/[.\s]+$/, '');
+  if (t === '1' || t === '2' || t === '3') return Number(t);
+  return CONF_WORDS[t] || 0;
+}
+const firstOf = (p, keys) => { for (const k of keys) if (p[k] !== undefined && p[k] !== null && p[k] !== '') return p[k]; return undefined; };
+// { from, to } confidence (0 = not recorded) for a feature's properties.
+export function dateConfidence(p) {
+  const both = firstOf(p, ['date_conf', 'date_certainty', 'date_confidence']);
+  return {
+    from: normaliseConfidence(firstOf(p, ['from_conf', 'from_certainty', 'from_confidence']) ?? both),
+    to: normaliseConfidence(firstOf(p, ['to_conf', 'to_certainty', 'to_confidence']) ?? both),
+  };
+}
+// Numeric properties for the map layers. `_conf` is the least certain of the dates the feature actually has (0 when none is recorded).
+export function confidenceProps(p, hasFrom, hasTo) {
+  const c = dateConfidence(p);
+  return { _from_conf: c.from, _to_conf: c.to, _conf: Math.max(hasFrom ? c.from : 0, hasTo ? c.to : 0) };
+}
+// "c. 1809", "possibly 1823": a year with its confidence in words.
+export function yearText(year, conf) { return conf === 2 ? `c. ${year}` : conf === 3 ? `possibly ${year}` : String(year); }
+export function dateRangeText(from, to, fromConf = 0, toConf = 0) {
+  if (from == null && to == null) return 'Throughout the timeline';
+  if (from == null) return `Until ${yearText(to, toConf)}`;
+  if (to == null) return `${yearText(from, fromConf)} \u2013 present`;
+  if (from === to && fromConf === toConf) return yearText(from, fromConf);
+  return `${yearText(from, fromConf)} \u2013 ${yearText(to, toConf)}`;
+}

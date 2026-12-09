@@ -40,3 +40,10 @@
 
 ## Wind
 - One wind (direction wanders, strength by season, gusts) in `Uni.uWind`: trees bend like cantilevers with travelling gusts, smoke and mist drift downwind, and a terrain-hugging gust overlay ripples over crops that are growing in the year shown. Settings: "Wind" checkbox and "Wind strength" slider. Repaint only runs while something visible is moving.
+
+## Date confidence (roads, buildings and every other dated feature)
+Two optional properties, `from_conf` and `to_conf`: **1 = confirmed**, **2 = approximate**, **3 = conjectural**. A single `date_conf` covers both when the specific ones are absent. Words work too (`confirmed`, `approx`, `conjectural`...). Empty means *not recorded*, which is deliberately not the same as confirmed.
+- Visitors: dates read "c. 1809" (approximate) or "possibly 1823" (conjectural); confirmed and unrecorded show the bare year.
+- Curators: the popup shows the confidence beside each year, warns when a date exists with no confidence recorded, and flags conjectural dates. The "Mark uncertain dates" setting tints roads and buildings on the map (amber = approximate, purple = conjectural; the least certain of a feature's real dates). Off by default.
+- `tools/add_date_confidence.py in.geojson out.geojson [--default N] [--kinds road,rail]` adds the empty columns so they appear in QGIS. In your base.geojson: 1,488 roads have a start year, only 8 have an end year.
+- Tests: `tools/tests/test_date_confidence.mjs`.
