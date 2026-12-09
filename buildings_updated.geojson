@@ -49654,8 +49654,8 @@
                 "model_rot": null,
                 "model_scale": null,
                 "model_dz": null,
-                "notes": null,
-                "from_conf": null,
+                "notes": "notes/1047.txt",
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -49755,8 +49755,8 @@
                 "model_rot": null,
                 "model_scale": null,
                 "model_dz": null,
-                "notes": null,
-                "from_conf": null,
+                "notes": "notes/1049.txt",
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -49857,7 +49857,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1051.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -49908,7 +49908,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1052.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -49959,7 +49959,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1053.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50010,7 +50010,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1054.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50061,7 +50061,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1055.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50162,7 +50162,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1057.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50263,7 +50263,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1059.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50314,7 +50314,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1060.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -50365,7 +50365,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/1061.txt",
-                "from_conf": null,
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
@@ -61037,8 +61037,8 @@
                 "model_rot": null,
                 "model_scale": null,
                 "model_dz": null,
-                "notes": null,
-                "from_conf": null,
+                "notes": "notes/1307.txt",
+                "from_conf": 3,
                 "to_conf": null
             },
             "geometry": {
