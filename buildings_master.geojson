@@ -200,7 +200,7 @@
                 "model_scale": null,
                 "model_dz": null,
                 "notes": "notes/4.txt",
-                "from_conf": null
+                "from_conf": 1
             },
             "geometry": {
                 "type": "Polygon",
@@ -47897,8 +47897,8 @@
                 "model_scale": "1.0",
                 "model_dz": "0.0",
                 "notes": "notes/1017.txt",
-                "from_conf": null,
-                "to_conf": null
+                "from_conf": 3,
+                "to_conf": 3
             },
             "geometry": {
                 "type": "Polygon",
@@ -47939,7 +47939,7 @@
                 "0.9": null,
                 "min_h": null,
                 "from_year": 1513,
-                "to_year": 1620,
+                "to_year": 1749,
                 "date_src": null,
                 "src": null,
                 "manual": false,
@@ -47948,8 +47948,8 @@
                 "model_scale": "1.0",
                 "model_dz": "0.0",
                 "notes": "notes/1018.txt",
-                "from_conf": null,
-                "to_conf": null
+                "from_conf": 3,
+                "to_conf": 3
             },
             "geometry": {
                 "type": "Polygon",
@@ -47998,7 +47998,7 @@
                 "model_scale": "1.0",
                 "model_dz": "0.0",
                 "notes": "notes/1019.txt",
-                "from_conf": null
+                "from_conf": 3
             },
             "geometry": {
                 "type": "Polygon",
