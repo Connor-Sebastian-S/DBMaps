@@ -1103,6 +1103,11 @@
       "from_year": 1985,
       "to_year": null
     },
+    "1002": {
+      "identity": "[\"ohm:w200914558\",\"palace (unfinished)\",\"palace\",\"Polygon\",[-3.59588,56.56555]]",
+      "from_year": 1828,
+      "to_year": 1830
+    },
     "1027": {
       "identity": "[\"\",\"st. jerome's chapel\",\"chapel\",\"Polygon\",[-3.57681,56.56425]]",
       "from_year": null,
