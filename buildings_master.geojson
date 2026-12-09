@@ -589,7 +589,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/22.txt",
-        "from_conf": null
+        "from_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -770,7 +770,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/23.txt",
-        "from_conf": null
+        "from_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -19393,7 +19393,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/394.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19442,7 +19442,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/395.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19491,7 +19491,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/396.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19544,7 +19544,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/397.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19593,7 +19593,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/398.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19642,7 +19642,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/399.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19691,7 +19691,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/400.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19805,7 +19805,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/402.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -19854,7 +19854,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/403.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22284,7 +22284,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/449.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22333,7 +22333,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/450.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22382,7 +22382,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/451.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22431,7 +22431,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/452.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22480,7 +22480,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/453.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22529,7 +22529,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/454.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22636,7 +22636,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/456.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22701,7 +22701,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/457.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22750,7 +22750,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/458.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22799,7 +22799,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/459.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22848,7 +22848,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/460.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -22962,7 +22962,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/462.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23011,7 +23011,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/463.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23060,7 +23060,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/464.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23109,7 +23109,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/465.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23158,7 +23158,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/466.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23207,7 +23207,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/467.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23256,7 +23256,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/468.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23305,7 +23305,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/469.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23354,7 +23354,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/470.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23403,7 +23403,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/471.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23452,7 +23452,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/472.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23501,7 +23501,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/473.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23550,7 +23550,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/474.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23599,7 +23599,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/475.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23648,7 +23648,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/476.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23697,7 +23697,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/477.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23746,7 +23746,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/478.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23795,7 +23795,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/479.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23844,7 +23844,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/480.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23893,7 +23893,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/481.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23942,7 +23942,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/482.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -23991,7 +23991,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/483.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24040,7 +24040,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/484.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24089,7 +24089,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/485.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24138,7 +24138,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/486.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24187,7 +24187,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/487.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24236,7 +24236,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/488.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24285,7 +24285,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/489.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24334,7 +24334,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/490.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24383,7 +24383,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/491.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24432,7 +24432,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/492.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24481,7 +24481,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/493.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24530,7 +24530,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/494.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24579,7 +24579,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/495.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24628,7 +24628,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/496.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24677,7 +24677,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/497.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24726,7 +24726,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/498.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24775,7 +24775,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/499.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24824,7 +24824,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/500.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24873,7 +24873,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/501.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24922,7 +24922,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/502.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -24971,7 +24971,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/503.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25020,7 +25020,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/504.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25069,7 +25069,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/505.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25118,7 +25118,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/506.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25167,7 +25167,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/507.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25216,7 +25216,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/508.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25265,7 +25265,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/509.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25314,7 +25314,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/510.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25363,7 +25363,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/511.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25412,7 +25412,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/512.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25461,7 +25461,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/513.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -25510,7 +25510,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/514.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -32927,7 +32927,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/695.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41650,7 +41650,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/875.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41699,7 +41699,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/876.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41748,7 +41748,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/877.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41797,7 +41797,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/878.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41846,7 +41846,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/879.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41895,7 +41895,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/880.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41944,7 +41944,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/881.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -41993,7 +41993,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/882.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42042,7 +42042,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/883.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42091,7 +42091,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/884.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42140,7 +42140,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/885.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42189,7 +42189,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/886.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42238,7 +42238,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/887.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42287,7 +42287,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/888.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42336,7 +42336,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/889.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42385,7 +42385,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/890.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42434,7 +42434,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/891.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42483,7 +42483,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/892.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42532,7 +42532,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/893.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42581,7 +42581,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/894.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42630,7 +42630,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/895.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42679,7 +42679,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/896.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42728,7 +42728,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/897.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42777,7 +42777,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/898.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42826,7 +42826,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/899.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42875,7 +42875,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/900.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42924,7 +42924,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/901.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -42973,7 +42973,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/902.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43022,7 +43022,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/903.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43071,7 +43071,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/904.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43120,7 +43120,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/905.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43169,7 +43169,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/906.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43218,7 +43218,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/907.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43267,7 +43267,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/908.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43316,7 +43316,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/909.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43365,7 +43365,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/910.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43414,7 +43414,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/911.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43463,7 +43463,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/912.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43512,7 +43512,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/913.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43561,7 +43561,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/914.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43610,7 +43610,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/915.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43659,7 +43659,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/916.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43708,7 +43708,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/917.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43855,7 +43855,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/920.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43904,7 +43904,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/921.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -43953,7 +43953,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/922.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44002,7 +44002,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/923.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44051,7 +44051,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/924.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44100,7 +44100,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/925.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44149,7 +44149,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/926.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44198,7 +44198,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/927.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44247,7 +44247,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/928.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44296,7 +44296,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/929.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44345,7 +44345,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/930.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44394,7 +44394,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/931.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44443,7 +44443,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/932.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44492,7 +44492,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/933.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44541,7 +44541,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/934.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44590,7 +44590,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/935.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -44639,7 +44639,7 @@
         "model_scale": 1,
         "model_dz": 0,
         "notes": "notes/936.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
