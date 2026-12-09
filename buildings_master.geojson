@@ -3565,7 +3565,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/65.txt",
-        "from_conf": null
+        "from_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -6170,7 +6170,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/109.txt",
-        "from_conf": null
+        "from_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -10434,7 +10434,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/213.txt",
-        "from_conf": null
+        "from_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -11868,12 +11868,12 @@
       "type": "Feature",
       "properties": {
         "id": "246",
-        "name": null,
+        "name": "Forestry and Land Scotland: Dunkeld Office",
         "btype": "office",
         "h": 3.5,
         "h_src": "levels",
         "min_h": 0,
-        "from_year": 1924,
+        "from_year": 1960,
         "to_year": null,
         "date_src": null,
         "src": "osm:w810326559",
@@ -11883,7 +11883,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/246.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -11917,12 +11917,12 @@
       "type": "Feature",
       "properties": {
         "id": "247",
-        "name": null,
+        "name": "Forestry and Land Scotland: Dunkeld Office",
         "btype": "yes",
         "h": 3.5,
         "h_src": "levels",
         "min_h": 0,
-        "from_year": 1924,
+        "from_year": 1960,
         "to_year": null,
         "date_src": null,
         "src": "osm:w810326560",
@@ -11932,7 +11932,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/247.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -30488,12 +30488,12 @@
       "type": "Feature",
       "properties": {
         "id": "626",
-        "name": null,
+        "name": "Forestry and Land Scotland: Dunkeld Office",
         "btype": "yes",
         "h": 6,
         "h_src": "default",
         "min_h": 0,
-        "from_year": 1924,
+        "from_year": 1960,
         "to_year": null,
         "date_src": null,
         "src": "osm:w1020383376",
@@ -30503,7 +30503,7 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/626.txt",
-        "from_conf": null
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
@@ -47583,13 +47583,13 @@
       "type": "Feature",
       "properties": {
         "id": "1000",
-        "name": null,
+        "name": "Old Prison",
         "btype": "prison",
         "h": 6,
         "h_src": "default",
         "min_h": 0,
         "from_year": 1714,
-        "to_year": 1809,
+        "to_year": 1743,
         "date_src": "ohm tag",
         "src": "ohm:w200131178",
         "manual": false,
@@ -47598,8 +47598,8 @@
         "model_scale": null,
         "model_dz": null,
         "notes": "notes/1000.txt",
-        "from_conf": null,
-        "to_conf": null
+        "from_conf": 3,
+        "to_conf": 1
       },
       "geometry": {
         "type": "Polygon",
@@ -61135,13 +61135,13 @@
       "type": "Feature",
       "properties": {
         "id": "1309",
-        "name": null,
+        "name": "Forestry and Land Scotland: Dunkeld Office",
         "btype": null,
         "h": null,
         "h_src": null,
         "0.9": null,
         "min_h": null,
-        "from_year": 1924,
+        "from_year": 1960,
         "to_year": null,
         "date_src": null,
         "src": null,
@@ -61150,8 +61150,8 @@
         "model_rot": null,
         "model_scale": null,
         "model_dz": null,
-        "notes": null,
-        "from_conf": null
+        "notes": "./notes/1309.txt",
+        "from_conf": 2
       },
       "geometry": {
         "type": "Polygon",
