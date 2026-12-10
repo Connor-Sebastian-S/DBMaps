@@ -1215,8 +1215,8 @@ async function start() {
   //   buildings: apron_width (m), apron_gravel_year, apron_hard_year, apron: false (no apron)
   //   roads:     pavement_gravel_year, pavement_hard_year, pavement: false (no pavement)
   const APRON_GRAVEL_YEAR = 1860, APRON_HARD_YEAR = 1940;       // default building-apron material changes
-  const APRON_MIN_M = 0.2, APRON_MAX_M = 1.0, APRON_SIZE_FACTOR = 0.05;   // width scales with building size, then is clamped
-  const APRON_FADE_M = 0.6;                                     // how far the outer edge of a building apron fades out, in metres
+  const APRON_MIN_M = 0, APRON_MAX_M = 0, APRON_SIZE_FACTOR = 0;   // width scales with building size, then is clamped
+  const APRON_FADE_M = 0;                                     // how far the outer edge of a building apron fades out, in metres
   const PAVEMENT_M = 1.8;                                       // width of each pavement, in metres
   const APRON_COLOURS    = { dirt: '#8a7a5f', gravel: '#a59f92', hard: '#5d6066' };
   const PAVEMENT_COLOURS = { dirt: '#857c62', gravel: '#a8a393', hard: '#9b9b97' };
@@ -1950,6 +1950,22 @@ async function start() {
   }
 
   const modelRoot = new THREE.Group();                // all GLB buildings: one draw pass with the rest of the 3D content
+  // Standalone building models with glTF animation clips: { item, holder, mixer }.
+  const animatedModels = [];
+  let animatedModelsLastT = null;
+  const animatedModelsShown = () => buildingModelsVisible && map.getZoom() >= TIER.modelMinZoom && animatedModels.some(a => a.item.visible);
+  function updateAnimatedModels(tsec) {
+    // Clamp the step so a paused or idle-throttled tab resumes smoothly instead of jumping.
+    const dt = animatedModelsLastT === null ? 0 : Math.min(0.25, Math.max(0, tsec - animatedModelsLastT));
+    animatedModelsLastT = tsec;
+    for (const a of animatedModels) {
+      if (!a.item.visible) continue;
+      a.mixer.update(dt);
+      // modelRoot opts out of automatic world-matrix updates (its batches are static), so refresh the
+      // animated holder's subtree here or the moved nodes would never be drawn in their new pose.
+      a.holder.updateMatrixWorld(true);
+    }
+  }
   modelRoot.matrixWorldAutoUpdate = false;            // static root; each BatchedMesh instance matrix is baked once
   localScene.add(waterGroup, treeGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup);
 
@@ -3373,6 +3389,7 @@ async function start() {
       if (boatGroup.visible && boats.length) updateBoats(tsec);
       if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
       if (farmLifeRoot.visible) updateFarmLife(tsec);
+      if (modelRoot.visible && animatedModels.length) updateAnimatedModels(tsec); else animatedModelsLastT = null;
       localToMerc.elements[14] = -centreElev * frame.s0;
       this.camera.projectionMatrix.copy(_proj).multiply(localToMerc);
       let unforce = null;
@@ -3793,7 +3810,8 @@ async function start() {
   function wantedFps() {
     if (document.hidden) return 0;
     if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown()) return Math.min(animTarget, idleCap);
-    if (windShown()) return Math.min(animTarget, WIND_FPS, idleCap);
+    // Slow mechanical motion (windmill sails at a few rpm) needs the wind rate, not the full one.
+    if (windShown() || animatedModelsShown()) return Math.min(animTarget, WIND_FPS, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
     return mistOn && sceneParts.mist ? MIST_FPS : 0;
   }
@@ -4670,6 +4688,9 @@ async function start() {
         if (node.geometry?.morphAttributes && Object.values(node.geometry.morphAttributes).some(a => a?.length))
           fallbackReason ||= 'morph-target geometry';
       });
+      // BatchedMesh bakes every node transform at load time, so a GLB with animation clips keeps its node
+      // hierarchy on the standalone path, where an AnimationMixer can drive it.
+      if (sourceScene.userData.animations?.length) fallbackReason ||= 'animated';
       if (fallbackReason) return { entries, meshCount, rootPosition, rootRotation, fallbackReason };
       sourceScene.traverse(mesh => {
         if (!mesh.isMesh || !mesh.geometry?.attributes?.position) return;
@@ -4962,6 +4983,18 @@ async function start() {
     modelRoot.add(holder);
     modelFallbackRoots.add(holder);
     setModelMatrix(item);
+    const clips = sourceScene.userData.animations || [];
+    if (clips.length) {
+      // Looping glTF animation (e.g. windmill sails). Each building gets its own mixer on its own clone,
+      // started at a per-building phase so identical models never turn in lockstep.
+      const mixer = new THREE.AnimationMixer(clone);
+      for (const clip of clips) mixer.clipAction(clip).play();
+      let h = 0; for (const ch of String(item.id)) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+      mixer.setTime((h % 997) / 997 * Math.max(...clips.map(c => c.duration || 0)));
+      animatedModels.push({ item, holder, mixer });
+      console.info(`Model ${item.id} (${item.props.model}) is animated (${clips.length} clip${clips.length > 1 ? 's' : ''}).`);
+      return;
+    }
     modelFallbackCount++;
     console.warn(`Model ${item.id} (${item.props.model}) is using standalone rendering: ${reason}`);
   }
@@ -5526,7 +5559,11 @@ async function start() {
 
     const loadScene = url => {
       let promise = modelCache.get(url);
-      if (!promise) modelCache.set(url, promise = loader.loadAsync(url).then(g => g.scene));
+      if (!promise) modelCache.set(url, promise = loader.loadAsync(url).then(g => {
+        // Keep any glTF animation clips with the scene so animated GLBs can play (see addStandaloneModel).
+        g.scene.userData.animations = g.animations || [];
+        return g.scene;
+      }));
       return promise;
     };
     const urlCounts = new Map();

@@ -61196,7 +61196,7 @@
                 "date_src": null,
                 "src": null,
                 "manual": false,
-                "model": null,
+                "model": "models/1310.glb",
                 "model_rot": null,
                 "model_scale": null,
                 "model_dz": null,
