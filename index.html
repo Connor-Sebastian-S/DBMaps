@@ -43,6 +43,7 @@
         <option value="500">0.5 s / year</option>
         <option value="250">0.25 s / year</option>
       </select>
+      <label id="playSeasonsLabel" style="display:inline-flex;align-items:center;gap:4px;white-space:nowrap;cursor:pointer" title="While playing, show spring, summer, autumn and winter in each year before moving on"><input id="playSeasons" type="checkbox"> Seasons each year</label>
     </div>
   </div>
   <div id="timelineControls">
@@ -81,14 +82,13 @@
         <label><input id="smokeVis" type="checkbox" checked> Smoke effects</label>
         <label><input id="treeVis" type="checkbox" checked> Trees</label>
         <label><input id="roadAreasVis" type="checkbox" checked> Road surfaces & markings</label>
-        <!-- Urban ground is switched off for now (building aprons + road pavements replace it). Tick this to bring it back. -->
+        <!-- Urban ground is switched off for now (road pavements replace it). Tick this to bring it back. -->
         <label><input id="urbanGroundVis" type="checkbox"> Urban ground areas</label>
         <label><input id="borderVis" type="checkbox" checked> Walls, hedges, bushes & fences</label>
         <label><input id="railModelsVis" type="checkbox" checked> 3D railway meshes</label>
         <label><input id="roadBridgeModelsVis" type="checkbox" checked> 3D road bridges</label>
         <label><input id="trainTrafficVis" type="checkbox" checked> Historical trains</label>
         <label><input id="roadTrafficVis" type="checkbox" checked> Historical road traffic</label>
-        <label><input id="changeHighlightVis" type="checkbox"> Highlight what changes with the year</label>
         <label><input id="snowVis" type="checkbox" checked> Snow on roofs in winter</label>
         <label><input id="bankVis" type="checkbox" checked> Waterside banks</label>
         <label><input id="waterVis" type="checkbox" checked> Flowing water</label>
@@ -96,10 +96,6 @@
         <label><input id="texVis" type="checkbox" checked> Ground textures</label>
         <label><input id="boatVis" type="checkbox" checked> River boats</label>
         <label><input id="birdVis" type="checkbox" checked> Birds</label>
-        <label><input id="windVis" type="checkbox" checked> Wind (trees, smoke, mist, crops)</label>
-      </label>
-      <label class="row">Wind strength
-        <input id="windStrength" type="range" min="25" max="200" step="5" value="100" aria-label="Wind strength">
       </label>
       <label class="row">Season
         <select id="season" aria-label="Season">
@@ -110,7 +106,7 @@
         </select>
         <span id="seasonResolved"></span>
       </label>
-      <label class="row"><input id="seasonCycle" type="checkbox"> Auto-cycle season</label>
+      <label class="row" title="When the year has not changed for a while, the seasons slowly turn on their own"><input id="seasonDrift" type="checkbox" checked> Seasons turn while the year stays the same</label>
       <div class="sound-controls" id="soundControls">
         <button id="soundToggle" type="button" aria-pressed="false" disabled>Enable soundscapes</button>
         <span id="soundStatus" aria-live="polite">Loading soundscapes…</span>

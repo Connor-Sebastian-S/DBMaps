@@ -17,8 +17,15 @@ const DEFAULT_YEAR = CURRENT_YEAR;   // timeline runs from the slider minimum to
 const DEFAULT_PITCH = 50, DEFAULT_BEARING = 0, MAX_PITCH = 75;
 const IDLE_MS = 60000;
 const IDLE_RESETS_YEAR = true;          // after IDLE_MS with no input: home view + current year (visitor mode only)
-const ATTRACT_ENABLED = true;           // after the idle reset, step through the Dates of Interest until someone touches the screen
+const ATTRACT_ENABLED = false;          // after the idle reset, step through the Dates of Interest until someone touches the screen
 const ATTRACT_DWELL_MS = 6000;          // time spent on each date in the attract loop
+const IDLE_PLAYS_TIMELINE = true;       // after the idle reset, play the timeline (years scroll by) until someone touches the screen
+const IDLE_PLAY_SEASONS = false;         // ...showing spring, summer, autumn and winter within each year as it plays
+const IDLE_PLAY_STEP_MS = 2000;         // idle playback speed: time per step (per season when seasons are shown, else per year)
+const SEASON_DRIFT_AFTER_MS = 20000;    // year left unchanged this long: the seasons begin to turn on their own
+const SEASON_DRIFT_DWELL_MS = 30000;    // time spent in each season while drifting
+const SEASON_DRIFT_BLEND_MS = 8000;     // each drift change fades in over this long
+const SEASON_PLAY_BLEND_MAX_MS = 2500;  // longest fade between seasons during playback (shorter at faster speeds)
 const EXAGGERATION = 1.0;
 const MODERN_FROM = -99999;             // no from_year = present from the start of the timeline (to_year null = still here)
 const FOREST_UNDATED_FROM = MODERN_FROM; // forests/trees follow the SAME rule as buildings; set to null to keep
@@ -27,7 +34,7 @@ const TERRAIN_MAXZOOM = 16;
 const FLOW_REVERSE = false;             // true if your waterway lines are digitised upstream
 const FLOW_SPEED = 3.0;                 // multiplier on the flow speed (rivers ~1 m/s)
 const MIST_FPS = 4;                     // mist drifts slowly, it does not need more
-const WIND_FPS = 24;                      // trees swaying in the wind: smooth enough, and cheaper than a full frame rate
+const MODEL_ANIM_FPS = 24;               // animated building models (windmill sails): smooth enough, and cheaper than a full frame rate
 const SMOKE_FPS = 12;                    // chimney smoke is subtle; a modest frame rate is sufficient
 const FOREST_FILES = ['forest4.geojson', 'forests.geojson'];   // first one that exists is used
 
@@ -56,7 +63,7 @@ const BIRD_SCALE = 2.5;                              // birds are drawn this man
 const TIERS = {
   low:    { pixelRatio: 1,    maxTrees: 15000, mistPuffs: 160, animFps: 12, heightZoom: 14, treeMinZoom: 15.5, modelMinZoom: 15.5, waterMinZoom: 15,   waterMaxEdge: 45, boats: 3, birds: 10, lifeMinZoom: 15.5, tileCache: 16 },
   medium: { pixelRatio: 1, maxTrees: 30000, mistPuffs: 320, animFps: 15, heightZoom: 15, treeMinZoom: 15,   modelMinZoom: 15,   waterMinZoom: 14.5, waterMaxEdge: 30,   boats: 6, birds: 18, lifeMinZoom: 15, tileCache: 32 },
-  high:   { pixelRatio: 1,  maxTrees: 80000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 14.5, modelMinZoom: 14.5, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
+  high:   { pixelRatio: 1,  maxTrees: 80000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 12, modelMinZoom: 12, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
 };
 function chooseQuality() {
   const q = new URLSearchParams(location.search).get('quality');
@@ -282,7 +289,6 @@ const textureSummary = () => {
   const Uni = {
     uYear: { value: DEFAULT_YEAR },
     uTime: { value: 0 },
-    uWind: { value: new THREE.Vector3(0.85, 0.52, 0.4) },   // see stepWind
     uLift: { value: 0.3 },
     uSeasonMix: { value: 1 },
     uNightMix: { value: 0 },
@@ -308,8 +314,6 @@ uniform float uYear;
 uniform vec3 uLeafFrom[4], uLeafTo[4];
 uniform float uSeasonMix, uNightMix;
 uniform vec3 uTrunk;
-uniform float uTime;
-uniform vec3 uWind;                                   // xy: unit direction the wind blows towards, z: strength (gusts included)
 varying vec3 vCol;
 void main() {
   if (uYear < aD.x || uYear > aD.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); vCol = vec3(0.0); return; }
@@ -332,18 +336,6 @@ void main() {
   float c = cos(aB.x), s = sin(aB.x);
   p.xy = vec2(c * p.x - s * p.y, s * p.x + c * p.y);
   n.xy = vec2(c * n.x - s * n.y, s * n.x + c * n.y);
-  // Wind: a tree bends away from it like a cantilever (the crown moves most, the base not at all). Gusts travel across the land with the
-  // wind, so neighbours do not sway in step, and the crown flutters a little on top. Conifers are stiffer.
-  float hh = clamp(p.z / H, 0.0, 1.0);
-  float gust = 0.5 + 0.5 * sin(dot(aA.xy, uWind.xy) * 0.035 - uTime * 1.3 + 1.7 * sin(dot(aA.xy, vec2(-uWind.y, uWind.x)) * 0.02));
-  float flutter = sin(uTime * 3.1 + aA.x * 0.7 + aA.y * 0.9);
-  #ifdef CONIFER
-    float stiff = 0.55;
-  #else
-    float stiff = 1.0;
-  #endif
-  float bend = uWind.z * (0.012 + 0.03 * gust) * H * hh * hh * stiff;
-  p.xy += uWind.xy * bend + vec2(-uWind.y, uWind.x) * flutter * 0.004 * uWind.z * H * hh * (aPart < 0.5 ? 0.0 : 1.0);
   float light = 0.5 + 0.5 * max(dot(n, normalize(vec3(0.0, -0.65, 0.76))), 0.0);
   float ao = aPart < 0.5 ? 0.8 : 0.82 + 0.18 * clamp(p.z / H, 0.0, 1.0);
   int leafIndex = int(clamp(aC.w, 0.0, 3.0) + 0.5);
@@ -420,13 +412,11 @@ void main() {
 const MIST_VERT = /* glsl */`
 attribute vec4 aP, aS, aV;
 uniform float uTime;
-uniform vec3 uWind;
 varying vec2 vUv, vWorld;
 varying float vPhase;
 void main() {
   float ph = aP.w;
   vec3 off = vec3(sin(uTime * 0.045 + ph) * aV.x, cos(uTime * 0.035 + ph) * aV.y, sin(uTime * 0.04 + ph) * aV.z);
-  off.xy += uWind.xy * uWind.z * 30.0 * sin(uTime * 0.02 + ph * 1.3);          // banks of mist shear slowly downwind
   float rot = aS.z + sin(uTime * 0.02 + ph) * 0.035;
   float c = cos(rot), s = sin(rot);
   vec2 q = position.xy * aS.xy;
@@ -458,7 +448,6 @@ const SMOKE_VERT = /* glsl */`
 attribute float aPhase, aSeed, aSize, aRise, aActive;
 attribute float aBurst, aPeriod, aDuration, aOffset;
 uniform float uTime, uSizeScale;
-uniform vec3 uWind;
 varying float vSmokeAlpha;
 void main() {
   // Normal chimney/fire plumes recycle continuously. Burst emitters (muskets) only
@@ -475,7 +464,7 @@ void main() {
   vec3 p = position;
   float sway = sin(uTime * 0.72 + aSeed) * 0.22 * age
              + sin(uTime * 0.29 + aSeed * 1.71) * 0.14 * age;
-  p.xy += uWind.xy * ((0.18 + 0.5 * uWind.z) * age * age) + vec2(sway, 0.0);        // drifts downwind (0.48 m at the default strength, as before)
+  p.xy += vec2(0.40, 0.24) * age * age + vec2(sway, 0.0);                          // a gentle fixed drift, about 0.47 m over a puff's life
   p.y += 0.10 * age * age + cos(uTime * 0.43 + aSeed * 1.13) * 0.16 * age;
   p.z += aRise * age;
   vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
@@ -1207,39 +1196,14 @@ async function start() {
   const mapsCfg = mapsCfgRaw && Array.isArray(mapsCfgRaw.maps) ? mapsCfgRaw : { maps: [] };
   const eventsCfg = eventsCfgRaw && Array.isArray(eventsCfgRaw.events) ? eventsCfgRaw : { events: [] };
 
-  // ---- ground transitions: a flat apron around every building, a pavement down each side of every road.
-  // They are draped MapLibre line layers (so they follow the terrain instead of floating on it), drawn as a
-  // wide stroke centred on the footprint/road edge: the outer half is the visible apron/pavement and the inner
-  // half is hidden under the footprint or road surface that is drawn on top of it.
-  // Material by year: trodden earth -> gravel -> tarmac/paving. Any feature can override the defaults with
-  //   buildings: apron_width (m), apron_gravel_year, apron_hard_year, apron: false (no apron)
-  //   roads:     pavement_gravel_year, pavement_hard_year, pavement: false (no pavement)
-  const APRON_GRAVEL_YEAR = 1860, APRON_HARD_YEAR = 1940;       // default building-apron material changes
-  const APRON_MIN_M = 0, APRON_MAX_M = 0, APRON_SIZE_FACTOR = 0;   // width scales with building size, then is clamped
-  const APRON_FADE_M = 0;                                     // how far the outer edge of a building apron fades out, in metres
+  // ---- ground transitions: a pavement down each side of every road.
+  // A draped MapLibre line layer (so it follows the terrain instead of floating on it), drawn as a wide stroke
+  // centred on the road edge: the outer half is the visible pavement and the inner half is hidden under the
+  // road surface drawn on top of it.
+  // Material by year: trodden earth -> gravel -> tarmac/paving. Any road can override the defaults with
+  //   pavement_gravel_year, pavement_hard_year, pavement: false (no pavement)
   const PAVEMENT_M = 1.8;                                       // width of each pavement, in metres
-  const APRON_COLOURS    = { dirt: '#8a7a5f', gravel: '#a59f92', hard: '#5d6066' };
   const PAVEMENT_COLOURS = { dirt: '#857c62', gravel: '#a8a393', hard: '#9b9b97' };
-  const apronProps = f => {
-    const p = f.properties || {};
-    const gt = f.geometry?.type;
-    let size = 10;
-    try {
-      const [w, so, e, n] = geomBBox(f.geometry);
-      const dx = (e - w) * 111320 * Math.cos(so * Math.PI / 180), dy = (n - so) * 110574;
-      if (dx > 0 && dy > 0) size = Math.sqrt(dx * dy);
-    } catch (_) {}
-    const custom = Number(p.apron_width);
-    const gravel = toYear(p.apron_gravel_year) ?? APRON_GRAVEL_YEAR;
-    const hard = Math.max(toYear(p.apron_hard_year ?? p.apron_tarmac_year) ?? APRON_HARD_YEAR, gravel);
-    const off = p.apron === false || p.apron === 'no' || p.apron === 0;
-    return {
-      _apron_ok: (!off && (gt === 'Polygon' || gt === 'MultiPolygon')) ? 1 : 0,
-      _apron_m: Number.isFinite(custom) && custom > 0 ? custom : Math.min(APRON_MAX_M, Math.max(APRON_MIN_M, size * APRON_SIZE_FACTOR)),
-      _apron_gravel_from: gravel,
-      _apron_hard_from: hard,
-    };
-  };
 
   // Buildings: models are placed by centroid; everything else is clipped to the area so no footprint
   // pokes outside it.
@@ -1259,7 +1223,7 @@ async function start() {
     }
   }
   if (master) master.features = master.features.map(f =>
-    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM), ...apronProps(f),
+    ({ ...f, properties: { ...(f.properties || {}), ...datedProps(f.properties || {}, MODERN_FROM),
       ...confidenceProps(f.properties || {}, toYear(f.properties?.from_year) != null, toYear(f.properties?.to_year) != null) } }));
   // The GLB path is stored per feature in properties.model. Resolve it against the
   // page URL so both project-relative paths (models/id.glb) and root-relative paths work.
@@ -1443,7 +1407,7 @@ async function start() {
   const roadPts = changePoints([...roads.features, ...roadAreas.features],
     ['_road_from', '_road_cobble_year', '_road_tarmac_year', '_road_marking_year', '_pave_gravel_from', '_pave_hard_from'], ['_road_to']);
   const forestPts = changePoints(forests.features, ['_from'], ['_to']);
-  const buildingPts = master ? changePoints(master.features, ['_from', '_apron_gravel_from', '_apron_hard_from'], ['_to']) : new Float64Array(0);
+  const buildingPts = master ? changePoints(master.features, ['_from'], ['_to']) : new Float64Array(0);
   // urban-ground colours only change when the year crosses a hard_surface_year, so restyle it only then
   const urbanHardPts = changePoints(base.features, ['_urban_hard_from'], []);
   let urbanSlot = -1;
@@ -1590,20 +1554,10 @@ async function start() {
   ];
   const ROAD_AREA_LAYER_IDS = ROAD_AREA_LAYERS.map(d => d.id);
 
-  // ---- ground transition layers (building aprons and road pavements)
+  // ---- ground transition layers (road pavements)
   // Line widths are in screen pixels, so convert metres -> pixels for every zoom. Base-2 interpolation of the
   // zoom 12 and 20 stops is exact, because the pixel size of a metre doubles with each zoom level.
-  const groundWidthFromProp = (prop, extraM = 0) => ['interpolate', ['exponential', 2], ['zoom'],
-    12, ['*', ['+', ['get', prop], extraM], 2 * PX_PER_M(12)], 20, ['*', ['+', ['get', prop], extraM], 2 * PX_PER_M(20)]];   // prop = width outside the edge, in metres
   const GROUND_MATERIALS = ['dirt', 'gravel', 'hard'];
-  const apronFilters = y => {
-    const common = [['==', ['get', '_apron_ok'], 1], ...buildingDateF(y)];
-    return {
-      dirt:   ['all', ...common, ['>',  ['get', '_apron_gravel_from'], y]],
-      gravel: ['all', ...common, ['<=', ['get', '_apron_gravel_from'], y], ['>', ['get', '_apron_hard_from'], y]],
-      hard:   ['all', ...common, ['<=', ['get', '_apron_hard_from'], y]],
-    };
-  };
   const pavementFilters = y => {
     const common = [['==', '_pave_ok', 1], ...roadAreaDateFilters(y)];
     return {
@@ -1612,13 +1566,9 @@ async function start() {
       hard:   ['all', ...common, ['<=', '_pave_hard_from', y]],
     };
   };
-  const APRON_LAYERS = master ? GROUND_MATERIALS.map(m => ({ id: `building-apron-${m}`, material: m, source: 'master-buildings',
-    paint: { 'line-color': APRON_COLOURS[m], 'line-width': groundWidthFromProp('_apron_m', APRON_FADE_M), 'line-blur': groundWidth(APRON_FADE_M), 'line-opacity': fadeIn(14, 14.8, 1) } })) : [];
   const PAVEMENT_LAYERS = GROUND_MATERIALS.map(m => ({ id: `road-pavement-${m}`, material: m, source: 'roadAreas',
     paint: { 'line-color': PAVEMENT_COLOURS[m], 'line-width': groundWidth(2 * PAVEMENT_M), 'line-opacity': fadeIn(14, 14.8, 1) } }));
-  const APRON_LAYER_IDS = APRON_LAYERS.map(d => d.id), PAVEMENT_LAYER_IDS = PAVEMENT_LAYERS.map(d => d.id);
-  const setApronFilters = y => { const f = apronFilters(y);
-    APRON_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.material], { validate: false })); };
+  const PAVEMENT_LAYER_IDS = PAVEMENT_LAYERS.map(d => d.id);
   const setPavementFilters = y => { const f = pavementFilters(y);
     PAVEMENT_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.material], { validate: false })); };
 
@@ -1646,23 +1596,6 @@ async function start() {
   };
   const setBankFilters = y => { const f = bankFilters(y);
     BANK_LAYERS.forEach(d => map.getLayer(d.id) && map.setFilter(d.id, f[d.mat], { validate: false })); };
-
-  // "What changed" highlight: draped overlays that flash gold on whatever appears and red on whatever disappears
-  // when the year moves (see highlightYearChange). They start hidden and match nothing.
-  const CHANGE_NEW = '#ffcf3f', CHANGE_GONE = '#e0533d';
-  const noMatch = ['==', ['get', '__none'], 1];
-  const mkChangeFill = (id, source, colour) => ({ id, type: 'fill', source, filter: noMatch, layout: { visibility: 'none' },
-    paint: { 'fill-color': colour, 'fill-opacity': 0, 'fill-opacity-transition': { duration: 0 } }, max: 0.55 });
-  const mkChangeLine = (id, source, colour) => ({ id, type: 'line', source, filter: noMatch, layout: { visibility: 'none', 'line-join': 'round' },
-    paint: { 'line-color': colour, 'line-width': groundWidth(2.8), 'line-blur': groundWidth(0.8), 'line-opacity': 0,
-      'line-opacity-transition': { duration: 0 } }, max: 0.95 });
-  const CHANGE_LAYERS = [
-    mkChangeFill('change-gone-roads', 'roadAreas', CHANGE_GONE), mkChangeFill('change-new-roads', 'roadAreas', CHANGE_NEW),
-    ...(master ? [
-      mkChangeFill('change-gone-buildings', 'master-buildings', CHANGE_GONE), mkChangeFill('change-new-buildings', 'master-buildings', CHANGE_NEW),
-      mkChangeLine('change-gone-buildings-line', 'master-buildings', CHANGE_GONE), mkChangeLine('change-new-buildings-line', 'master-buildings', CHANGE_NEW),
-    ] : []),
-  ];
 
   // "How sure are we?" overlay (curator tool): roads and buildings whose start or end date is approximate (amber) or conjectural (purple).
   // Off by default. Filters follow the same change-points as the layers they sit on, so they cost no extra reloads (see applyFilters).
@@ -1820,14 +1753,11 @@ async function start() {
       layout: { visibility: $('urbanGroundVis').checked ? 'visible' : 'none' },
       paint: { 'fill-color': urbanGroundColour(y0), 'fill-outline-color': urbanGroundOutline(y0), 'fill-opacity': 0.90,
         'fill-color-transition': { duration: 0 }, 'fill-outline-color-transition': { duration: 0 } } },
-    // Ground transitions: road verges and waterside banks, then building aprons, then road pavements, all beneath
-    // the road surfaces and footprints.
+    // Ground transitions: road verges and waterside banks, then road pavements, all beneath the road surfaces and footprints.
     { id: VERGE_LAYER.id, type: 'line', source: VERGE_LAYER.source, minzoom: 14, filter: vergeFilter(y0),
       layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: VERGE_LAYER.paint },
     ...BANK_LAYERS.map(d => ({ id: d.id, type: 'line', source: 'banks', minzoom: d.minzoom, filter: bankFilters(y0)[d.mat],
       layout: { visibility: $('bankVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
-    ...APRON_LAYERS.map(d => ({ id: d.id, type: 'line', source: d.source, minzoom: 14, filter: apronFilters(y0)[d.material],
-      layout: { visibility: $('bldVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
     ...PAVEMENT_LAYERS.map(d => ({ id: d.id, type: 'line', source: d.source, minzoom: 14, filter: pavementFilters(y0)[d.material],
       layout: { visibility: $('roadAreasVis').checked ? 'visible' : 'none', 'line-join': 'round', 'line-cap': 'butt' }, paint: d.paint })),
     ...ROAD_AREA_LAYERS.map(d => ({ id: d.id, type: d.type, source: d.source, ...(d.minzoom != null ? { minzoom: d.minzoom } : {}),
@@ -1847,7 +1777,6 @@ async function start() {
     ...(master ? [{ id: 'master-footprints', type: 'fill', source: 'master-buildings', filter: ['all', ...buildingDateF(y0)],
       paint: { 'fill-color': ['case', ['==', ['get', 'manual'], true], '#d98e5f', ['!=', ['get', 'from_year'], null], '#c9b8a0', '#b8b8b8'],
                'fill-outline-color': '#847868', 'fill-opacity': 1 } }] : []),   // flat footprints, draped on the terrain (also used for picking)
-    ...CHANGE_LAYERS.map(({ max, ...spec }) => spec),
     ...CONF_LAYERS,
     { id: 'outside-fog-image', type: 'raster', source: 'fogImage',
       paint: { 'raster-opacity': 1, 'raster-fade-duration': 0, 'raster-resampling': 'linear' } },
@@ -2353,7 +2282,6 @@ async function start() {
     farmLifeActiveCount += farmRefreshProps();
     farmPropRefreshAt = performance.now();
     farmLifeDiagnostics.visibleActors = farmLifeActiveCount;
-    if (typeof drawWindMask === 'function') drawWindMask();
     farmLifeDiagnostics.currentYear = y;
     farmLifeDiagnostics.currentSeason = season;
     syncAnim();
@@ -2539,95 +2467,6 @@ async function start() {
   let treesOn = $('treeVis').checked, waterOn = $('waterVis').checked, mistOn = $('mistVis').checked,
       boatsOn = $('boatVis').checked, birdsOn = $('birdVis').checked;
 
-  // ---- wind -------------------------------------------------------------------------------------------------------------
-  // One wind for the whole scene: a prevailing direction (from the south-west, so blowing towards the north-east) that wanders slowly,
-  // a base strength by season (calm summers, blustery autumns and winters), and gusts built from slow swells plus a quicker flutter.
-  // It is smoothed, so it swells and eases rather than flickering. Uni.uWind = (direction x, direction y, strength) feeds the tree,
-  // smoke and mist shaders; the crop ripple below reads the same uniform.
-  const WIND = { on: $('windVis').checked, user: Number($('windStrength').value) / 100, strength: 0.3, last: 0 };
-  const WIND_BASE = { spring: 0.5, summer: 0.32, autumn: 0.72, winter: 0.88 };
-  function stepWind(tsec) {
-    const dt = WIND.last ? Math.min(0.25, Math.max(0, tsec - WIND.last)) : 0; WIND.last = tsec;
-    const base = WIND.on ? (WIND_BASE[currentSeason] ?? 0.5) * WIND.user : 0;
-    const g = 0.55 + 0.25 * Math.sin(tsec * 0.13 + 1) + 0.15 * Math.sin(tsec * 0.37 + 2) + 0.1 * Math.sin(tsec * 0.91);
-    WIND.strength += (base * (0.55 + 0.9 * g) - WIND.strength) * Math.min(1, dt * 1.5);
-    const a = 0.55 + 0.35 * Math.sin(tsec * 0.021) + 0.12 * Math.sin(tsec * 0.083);
-    Uni.uWind.value.set(Math.cos(a), Math.sin(a), WIND.strength);
-  }
-  const windShown = () => WIND.on && ((treesOn && map.getZoom() >= TIER.treeMinZoom) || windRipple.visible);
-
-  // Gusts over the crops: a terrain-hugging grid whose shader draws soft light and dark bands travelling along the wind. A mask
-  // (painted from the fields that are growing something in the year and season on screen: oats and barley ripening, hay, pasture;
-  // nothing over ploughed or fallow ground) decides where it shows.
-  const windRipple = new THREE.Group();
-  windRipple.visible = false;
-  localScene.add(windRipple);
-  const windMask = { canvas: null, ctx: null, texture: null, ready: false, any: 0, box: null, polys: new Map(), lastTry: 0 };
-  const WIND_CROP = {                                             // how strongly each look ripples, by season
-    barley: { spring: 0.5, summer: 1, autumn: 0.3 }, oats: { spring: 0.5, summer: 1, autumn: 0.3 },
-    rigBere: { spring: 0.4, summer: 0.9, autumn: 0.25 }, rigOats: { spring: 0.4, summer: 0.9, autumn: 0.25 },
-    hay: { spring: 0.6, summer: 0.9, autumn: 0.35 },
-    pasture: { spring: 0.45, summer: 0.55, autumn: 0.4, winter: 0.2 }, outfield: { spring: 0.45, summer: 0.55, autumn: 0.4, winter: 0.2 },
-    potatoes: { summer: 0.55, autumn: 0.2 }, roots: { summer: 0.5, autumn: 0.15 },
-  };
-  function drawWindMask() {
-    if (!windMask.ready) return;
-    const { ctx, canvas, box } = windMask, y = year(), season = currentSeason;
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    let any = 0;
-    for (const f of fieldFeatures) {
-      const p = f.properties, look = fieldLookById.get(p._fid);
-      if (!look || !(p._from <= y && y <= p._to)) continue;
-      const v = WIND_CROP[fieldCropAt(look, y).look]?.[season] ?? 0;
-      if (v <= 0) continue;
-      let polys = windMask.polys.get(p._fid); if (!polys) windMask.polys.set(p._fid, polys = farmFeaturePolygons(f));
-      const g = Math.round(v * 255); ctx.fillStyle = `rgb(${g},${g},${g})`; ctx.beginPath();
-      for (const poly of polys) for (const ring of poly.rings) {
-        ring.forEach(([x, yy], i) => { const px = (x - box.minX) / box.w * canvas.width, py = (box.maxY - yy) / box.h * canvas.height; if (i) ctx.lineTo(px, py); else ctx.moveTo(px, py); });
-        ctx.closePath();
-      }
-      ctx.fill('evenodd'); any++;
-    }
-    windMask.any = any; windMask.texture.needsUpdate = true;
-  }
-  function buildWindRipple(now) {
-    if (windMask.ready || now - windMask.lastTry < 1500) return;
-    windMask.lastTry = now;
-    if (![[0, 0], [250, 120], [-300, 40], [520, -200]].some(([x, y]) => heightAt(x, y) !== 0)) return;   // wait until the terrain heights exist
-    const lo = frame.toLocal(DRAW_AREA[0], DRAW_AREA[1]), hi = frame.toLocal(DRAW_AREA[2], DRAW_AREA[3]);
-    const box = { minX: Math.min(lo[0], hi[0]), maxX: Math.max(lo[0], hi[0]), minY: Math.min(lo[1], hi[1]), maxY: Math.max(lo[1], hi[1]) };
-    box.w = box.maxX - box.minX; box.h = box.maxY - box.minY;
-    const canvas = document.createElement('canvas'); canvas.width = 512; canvas.height = Math.max(64, Math.round(512 * box.h / box.w));
-    const texture = new THREE.CanvasTexture(canvas); texture.minFilter = THREE.LinearFilter; texture.magFilter = THREE.LinearFilter; texture.generateMipmaps = false;
-    Object.assign(windMask, { canvas, ctx: canvas.getContext('2d'), texture, box, ready: true });
-    const CELL = 25, nx = Math.ceil(box.w / CELL), ny = Math.ceil(box.h / CELL);
-    const pos = new Float32Array((nx + 1) * (ny + 1) * 3), uv = new Float32Array((nx + 1) * (ny + 1) * 2), idx = new Uint32Array(nx * ny * 6);
-    for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) {
-      const k = j * (nx + 1) + i, x = box.minX + box.w * i / nx, y = box.minY + box.h * j / ny;
-      pos.set([x, y, heightAt(x, y) + 0.35], k * 3); uv.set([i / nx, j / ny], k * 2);
-    }
-    let q = 0; for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.set([a, b, c, b, d, c], q); q += 6; }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(new THREE.BufferAttribute(idx, 1));
-    geo.boundingSphere = new THREE.Sphere(new THREE.Vector3((box.minX + box.maxX) / 2, (box.minY + box.maxY) / 2, 200), Math.hypot(box.w, box.h) / 2 + 400);
-    const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
-      uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uNightMix: Uni.uNightMix, uMask: { value: texture } },
-      vertexShader: 'varying vec2 vW, vUv;\nvoid main() { vW = position.xy; vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform float uTime, uNightMix; uniform vec3 uWind; uniform sampler2D uMask; varying vec2 vW, vUv;
-        void main() {
-          float m = texture2D(uMask, vUv).r; if (m < 0.02) discard;
-          vec2 d = uWind.xy, pd = vec2(-d.y, d.x);
-          float a = dot(vW, d) * 0.045 - uTime * (0.9 + 1.4 * uWind.z);                       // bands about 140 m apart, travelling with the wind
-          float warp = sin(dot(vW, pd) * 0.03 + uTime * 0.2) * 1.3 + sin(dot(vW, pd) * 0.071 - uTime * 0.13) * 0.8;
-          float v = clamp(0.35 * (sin(a + warp) + 0.5 * sin(a * 2.3 + warp * 1.7 + 1.3)), -1.0, 1.0);
-          vec3 col = v > 0.0 ? vec3(1.0, 0.97, 0.78) : vec3(0.04, 0.07, 0.02);                 // light where the crop turns to the sun, dark where it lies over
-          gl_FragColor = vec4(col, abs(v) * m * clamp(uWind.z, 0.0, 1.6) * 0.16 * (1.0 - 0.7 * uNightMix));
-        }` });
-    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; windRipple.add(mesh);
-    drawWindMask();
-  }
-  $('windVis').addEventListener('change', e => { WIND.on = e.target.checked; syncAnim(); map.triggerRepaint(); });
-  $('windStrength').addEventListener('input', e => { WIND.user = Number(e.target.value) / 100; syncAnim(); map.triggerRepaint(); });
   let smokeOn = $('smokeVis').checked;
   let railwayModelsOn = $('railModelsVis').checked;
   let roadBridgeModelsOn = $('roadBridgeModelsVis').checked;
@@ -3360,8 +3199,6 @@ async function start() {
       borderRoot.visible = borderModelsOn && borderModelsShown > 0 && zoom >= BORDER_MODEL_MIN_ZOOM;
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
       farmLifeRoot.visible = farmLifeOn && farmLifeActiveCount > 0 && zoom >= FARM_LIFE_MIN_ZOOM;
-      if (WIND.on && !windMask.ready && zoom >= FARM_LIFE_MIN_ZOOM - 0.5) buildWindRipple(performance.now());
-      windRipple.visible = WIND.on && windMask.ready && windMask.any > 0 && zoom >= FARM_LIFE_MIN_ZOOM - 0.5;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
       if (tourPinGroup.visible) updateTourPins(zoom);
       if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
@@ -3384,7 +3221,6 @@ async function start() {
       r.info.reset();
       const tsec = performance.now() / 1000;
       Uni.uTime.value = tsec;
-      stepWind(tsec);
       Uni.uLift.value = 0.08 + 0.3 * mPerPx(zoom);
       if (boatGroup.visible && boats.length) updateBoats(tsec);
       if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
@@ -3414,7 +3250,7 @@ async function start() {
   const makeSmokeMaterial = colour => new THREE.ShaderMaterial({
     vertexShader: SMOKE_VERT, fragmentShader: SMOKE_FRAG,
     transparent: true, depthWrite: false, depthTest: true,
-    uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uSmoke: { value: smokeTexture },
+    uniforms: { uTime: Uni.uTime, uSmoke: { value: smokeTexture },
       uSmokeColor: { value: new THREE.Color(colour) }, uSizeScale: { value: 1 }, uNightMix: Uni.uNightMix },
   });
   const smokeMaterial = makeSmokeMaterial(0xb8bdc1);
@@ -3438,7 +3274,7 @@ async function start() {
                 uHiFrom: { value: waterHi }, uHiTo: { value: waterHiTarget },
                 uLoFrom: { value: waterLo }, uLoTo: { value: waterLoTarget } },
   });
-  const treeUniforms = (from, to) => ({ uYear: Uni.uYear, uTime: Uni.uTime, uWind: Uni.uWind, uLeafFrom: { value: from }, uLeafTo: { value: to },
+  const treeUniforms = (from, to) => ({ uYear: Uni.uYear, uLeafFrom: { value: from }, uLeafTo: { value: to },
     uSeasonMix: Uni.uSeasonMix, uNightMix: Uni.uNightMix, uTrunk: { value: trunkRGB } });
   const treeMaterials = [
     new THREE.ShaderMaterial({ vertexShader: TREE_VERT, fragmentShader: TREE_FRAG, uniforms: treeUniforms(leafBroad, leafBroadTarget) }),
@@ -3447,7 +3283,7 @@ async function start() {
   const mistBounds = new THREE.Vector4(lbW, lbS, lbE, lbN);
   const mistMaterial = new THREE.ShaderMaterial({
     vertexShader: MIST_VERT, fragmentShader: MIST_FRAG, transparent: true, depthWrite: false, depthTest: true, side: THREE.DoubleSide,
-    uniforms: { uTime: Uni.uTime, uWind: Uni.uWind, uColor: { value: new THREE.Vector3(...rgb('#f1f5f6')) }, uOpacity: { value: 0.42 },
+    uniforms: { uTime: Uni.uTime, uColor: { value: new THREE.Vector3(...rgb('#f1f5f6')) }, uOpacity: { value: 0.42 },
       uNightMix: Uni.uNightMix, uBounds: { value: mistBounds } },
   });
 
@@ -3535,7 +3371,7 @@ async function start() {
     winter: { track: '#747164', path: '#898473', major: '#827d70', minor: '#908a7c' },
   };
   const blendVector = (from, to, t) => from.clone().lerp(to, t);
-  function startSeasonBlend(season) {
+  function startSeasonBlend(season, duration = 650) {
     const oldMix = Uni.uSeasonMix.value;
     const targetTrees = TREE_PALETTES[season];
     const targetWater = WATER_SEASONS[season];
@@ -3572,7 +3408,7 @@ async function start() {
       return;
     }
     Uni.uSeasonMix.value = 0;
-    const started = performance.now(), duration = 650;
+    const started = performance.now();
     seasonTransitionTimer = setInterval(() => {
       const t = Math.min(1, (performance.now() - started) / duration);
       Uni.uSeasonMix.value = t * t * (3 - 2 * t);
@@ -3584,8 +3420,8 @@ async function start() {
 
   // Snow on roofs: the shared building materials fade towards white on upward-facing surfaces while uSnow rises.
   let snowTimer = null;
-  function setSnow(on) {
-    const target = on && $('snowVis').checked ? 1 : 0, from = Uni.uSnow.value, started = performance.now(), duration = 1800;
+  function setSnow(on, duration = 1800) {
+    const target = on && $('snowVis').checked ? 1 : 0, from = Uni.uSnow.value, started = performance.now();
     clearInterval(snowTimer); snowTimer = null;
     if (from === target) return;
     snowTimer = setInterval(() => {
@@ -3596,60 +3432,84 @@ async function start() {
     }, 33);
   }
 
-  function applySeason(season) {
+  // Ground colours fade with MapLibre paint transitions when a season change is meant to be gradual (blendMs > 0).
+  // Fill patterns cannot cross-fade, so on a gradual change they swap half-way, when the colours are between seasons.
+  let seasonPaintMs = 0, seasonPatternTimer = null, seasonTransitionReset = null;
+  const seasonTransitionLayers = new Set();
+  function seasonPaint(id, prop, value) {
+    if (!map.getLayer(id)) return;
+    if (seasonPaintMs > 0) { map.setPaintProperty(id, `${prop}-transition`, { duration: seasonPaintMs, delay: 0 }); seasonTransitionLayers.add(`${id}|${prop}`); }
+    map.setPaintProperty(id, prop, value);
+  }
+  function seasonPatterns(fn) {
+    clearTimeout(seasonPatternTimer); seasonPatternTimer = null;
+    if (seasonPaintMs > 0) seasonPatternTimer = setTimeout(() => { seasonPatternTimer = null; fn(); map.triggerRepaint(); }, seasonPaintMs / 2);
+    else fn();
+  }
+  function resetSeasonTransitions() {
+    // Put the colour transitions back to normal, so later colour changes (night mode, the year, a quick season pick) stay quick.
+    clearTimeout(seasonTransitionReset); seasonTransitionReset = null;
+    for (const key of seasonTransitionLayers) { const [id, prop] = key.split('|'); if (map.getLayer(id)) map.setPaintProperty(id, `${prop}-transition`, { duration: 300, delay: 0 }); }
+    seasonTransitionLayers.clear();
+  }
+  function scheduleSeasonTransitionReset(ms) {
+    clearTimeout(seasonTransitionReset);
+    seasonTransitionReset = setTimeout(resetSeasonTransitions, ms + 200);
+  }
+
+  function applySeason(season, blendMs = 0) {
+    seasonPaintMs = map.isStyleLoaded() ? blendMs : 0;
+    if (!seasonPaintMs && seasonTransitionLayers.size) resetSeasonTransitions();
     currentSeason = resolveSeason(season);
     const w = WATER_SEASONS[currentSeason];
     const greenTint = GREEN_TINT[currentSeason];
     const forestPalette = FOREST_FLOOR[currentSeason];
     const roadPalette = ROAD_SEASON_PALETTE[currentSeason];
-    startSeasonBlend(currentSeason);
+    startSeasonBlend(currentSeason, blendMs || 650);
 
-    if (map.getLayer('base-water')) map.setPaintProperty('base-water', 'fill-color', w.water);
+    seasonPaint('base-water', 'fill-color', w.water);
     const line = mixHex(w.water, w.bed, 0.25);
-    for (const id of ['base-stream', 'base-river']) if (map.getLayer(id)) map.setPaintProperty(id, 'line-color', line);
-    if (map.getLayer('bg')) map.setPaintProperty('bg', 'background-color', greenTint);
-    if (map.getLayer(VERGE_LAYER.id)) map.setPaintProperty(VERGE_LAYER.id, 'line-color', vergeColour(currentSeason));
-    setSnow(currentSeason === 'winter');
-    if (map.getLayer('base-green')) map.setPaintProperty('base-green', 'fill-color', greenColourFromTint(greenTint));
+    for (const id of ['base-stream', 'base-river']) seasonPaint(id, 'line-color', line);
+    seasonPaint('bg', 'background-color', greenTint);
+    seasonPaint(VERGE_LAYER.id, 'line-color', vergeColour(currentSeason));
+    setSnow(currentSeason === 'winter', blendMs || 1800);
+    seasonPaint('base-green', 'fill-color', greenColourFromTint(greenTint));
     applyFieldLook();
-    if (map.getLayer('road-areas-base')) map.setPaintProperty('road-areas-base', 'fill-color',
+    seasonPaint('road-areas-base', 'fill-color',
       ['case', ROAD_RAIL, '#77736b', ROAD_TRACK, roadPalette.track, ROAD_PATH, roadPalette.path,
         ['==', ['get', 'cls'], 'major'], roadPalette.major, roadPalette.minor]);
-    if (map.getLayer('forest-floor')) map.setPaintProperty('forest-floor', 'fill-color',
+    seasonPaint('forest-floor', 'fill-color',
       ['match', ['get','tree_type'], 'conifer', forestPalette.conifer, 'broadleaf', forestPalette.broadleaf, forestPalette.mixed]);
 
     // Apply texture IDs whenever the style is ready, including when a season changed before map load.
-    for (const [id, kind] of [['grass-texture', 'grass'], ['bg-grass-texture', 'grass'], ['forest-litter', 'litter'], ['forest-needles', 'needles']])
-      if (map.getLayer(id)) map.setPaintProperty(id, 'fill-pattern', `tex:${kind}:${currentSeason}`);
-    const roadPatterns = [
-      ['road-areas-track-texture', 'mud'], ['road-areas-old-road-texture', 'earth'],
-      ['road-areas-cobble-texture', 'cobble'], ['road-areas-asphalt-texture', 'asphalt'],
-      ['road-areas-rail-texture', 'ballast'],
-    ];
-    for (const [id, kind] of roadPatterns) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-pattern', `road:${kind}:${currentSeason}`);
+    const patternSeason = currentSeason;
+    seasonPatterns(() => {
+      if (currentSeason !== patternSeason) return;
+      for (const [id, kind] of [['grass-texture', 'grass'], ['bg-grass-texture', 'grass'], ['forest-litter', 'litter'], ['forest-needles', 'needles']])
+        if (map.getLayer(id)) map.setPaintProperty(id, 'fill-pattern', `tex:${kind}:${patternSeason}`);
+      const roadPatterns = [
+        ['road-areas-track-texture', 'mud'], ['road-areas-old-road-texture', 'earth'],
+        ['road-areas-cobble-texture', 'cobble'], ['road-areas-asphalt-texture', 'asphalt'],
+        ['road-areas-rail-texture', 'ballast'],
+      ];
+      for (const [id, kind] of roadPatterns) if (map.getLayer(id)) map.setPaintProperty(id, 'fill-pattern', `road:${kind}:${patternSeason}`);
+    });
+    if (seasonPaintMs > 0) scheduleSeasonTransitionReset(seasonPaintMs);
+    seasonPaintMs = 0;
     $('seasonResolved').textContent = `(${currentSeason})`;
     updateFarmLifeVisibility();
     map.triggerRepaint();
   }
 
-  async function selectSeason(season) {
+  async function selectSeason(season, blendMs = 0) {
     await ensureGroundTextures(map, season);
-    applySeason(season);
+    applySeason(season, blendMs);
     updateStatus();
   }
   $('season').addEventListener('change', e => selectSeason(e.target.value));
   const SEASON_ORDER = ['spring', 'summer', 'autumn', 'winter'];
-  let seasonCycleTimer = null;
-  function cycleSeason() {
-    const i = SEASON_ORDER.indexOf($('season').value);
-    const next = SEASON_ORDER[(i + 1 + SEASON_ORDER.length) % SEASON_ORDER.length];
-    $('season').value = next;
-    selectSeason(next);
-  }
-  $('seasonCycle').addEventListener('change', e => {
-    clearInterval(seasonCycleTimer); seasonCycleTimer = null;
-    if (e.target.checked) seasonCycleTimer = setInterval(cycleSeason, 10000);
-  });
+  let lastManualSeasonAt = 0;
+  $('season').addEventListener('change', () => { lastManualSeasonAt = performance.now(); });
   applySeason(season0);
   // ---- build water, trees and mist once the terrain heights are known
   const sceneParts = { mist: null };
@@ -3810,8 +3670,8 @@ async function start() {
   function wantedFps() {
     if (document.hidden) return 0;
     if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown()) return Math.min(animTarget, idleCap);
-    // Slow mechanical motion (windmill sails at a few rpm) needs the wind rate, not the full one.
-    if (windShown() || animatedModelsShown()) return Math.min(animTarget, WIND_FPS, idleCap);
+    // Slow mechanical motion (windmill sails at a few rpm) reads smoothly below the full frame rate.
+    if (animatedModelsShown()) return Math.min(animTarget, MODEL_ANIM_FPS, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
     return mistOn && sceneParts.mist ? MIST_FPS : 0;
   }
@@ -5722,7 +5582,6 @@ async function start() {
     if (force || s.buildings !== slots.buildings) {
       syncBuildingFootprints(y);
       setConfFilters('buildings', y);
-      setApronFilters(y);
       SHADOW_LAYER_IDS.forEach(id => map.getLayer(id) && map.setFilter(id, ['all', ...buildingDateF(y)], { validate: false }));
       updateModelVisibility();
     }
@@ -5756,76 +5615,6 @@ async function start() {
   $('mapOpacity').addEventListener('input', e =>
     histMaps.forEach(m => map.setPaintProperty(m.layerId, 'raster-opacity', parseFloat(e.target.value))));
 
-  // ============================================================ "what changed" highlight
-  // When the year moves, whatever has just appeared flashes gold and whatever has just gone flashes red for a few
-  // seconds: draped overlays for footprints and roads, plus a warm tint on the 3D buildings that have appeared.
-  // A big jump only highlights the last CHANGE_SPAN_MAX years of change before the new year.
-  const CHANGE_SPAN_MAX = 40, CHANGE_MS = 3200;
-  const _flashColour = new THREE.Color();
-  let lastYearSeen = y0, changeTimer = null, changeStart = 0;
-  const flashStarts = new Map(), flashReady = new WeakSet();
-  let flashTimer = null, flashBroken = false;
-  const changeEnvelope = t => (1 - t) ** 1.4 * (0.78 + 0.22 * Math.sin(t * Math.PI * 7));
-  const setChangeOpacity = o => CHANGE_LAYERS.forEach(d => map.getLayer(d.id) &&
-    map.setPaintProperty(d.id, d.type === 'fill' ? 'fill-opacity' : 'line-opacity', o * d.max, { validate: false }));
-  function endChangeHighlight() {
-    clearInterval(changeTimer); changeTimer = null;
-    CHANGE_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', 'none'));
-  }
-  function stepChangeHighlight() {
-    const t = (performance.now() - changeStart) / CHANGE_MS;
-    if (t >= 1) endChangeHighlight(); else setChangeOpacity(changeEnvelope(t));
-  }
-  // A batch gets per-instance colours the first time one is set; make every instance in it white first.
-  function ensureFlashColours(batch) {
-    if (flashReady.has(batch)) return true;
-    if (typeof batch.setColorAt !== 'function') return false;
-    const white = new THREE.Color(1, 1, 1);
-    for (const item of modelItems) for (const ref of item.instances) if (ref.batch === batch) batch.setColorAt(ref.batchId, white);
-    flashReady.add(batch);
-    return true;
-  }
-  function stepFlash() {
-    const now = performance.now();
-    try {
-      for (const [item, start] of flashStarts) {
-        const t = (now - start) / CHANGE_MS, f = t >= 1 ? 0 : changeEnvelope(t);
-        _flashColour.setRGB(1 + 0.85 * f, 1 + 0.5 * f, 1 - 0.25 * f);
-        for (const ref of item.instances) ref.batch.setColorAt(ref.batchId, _flashColour);
-        if (t >= 1) flashStarts.delete(item);
-      }
-    } catch (err) { flashBroken = true; flashStarts.clear(); console.warn('3D change tint disabled:', err); }
-    if (!flashStarts.size) { clearInterval(flashTimer); flashTimer = null; }
-    map.triggerRepaint();
-  }
-  function highlightYearChange() {
-    const y = year(), prev = lastYearSeen;
-    lastYearSeen = y;
-    if (y === prev || !$('changeHighlightVis').checked) return;
-    const eff = Math.abs(y - prev) > CHANGE_SPAN_MAX ? y + Math.sign(prev - y) * CHANGE_SPAN_MAX : prev;
-    const visB = yy => ['all', ['<=', ['get', '_from'], yy], ['>=', ['get', '_to'], yy]];
-    const visR = yy => ['all', ['<=', ['get', '_road_from'], yy], ['>=', ['get', '_road_to'], yy]];
-    const setF = (id, f) => map.getLayer(id) && map.setFilter(id, f, { validate: false });
-    const bNew = ['all', visB(y), ['!', visB(eff)]], bGone = ['all', visB(eff), ['!', visB(y)]];
-    setF('change-new-roads', ['all', visR(y), ['!', visR(eff)]]);
-    setF('change-gone-roads', ['all', visR(eff), ['!', visR(y)]]);
-    setF('change-new-buildings', bNew); setF('change-new-buildings-line', bNew);
-    setF('change-gone-buildings', bGone); setF('change-gone-buildings-line', bGone);
-    CHANGE_LAYERS.forEach(d => map.getLayer(d.id) && map.setLayoutProperty(d.id, 'visibility', 'visible'));
-    changeStart = performance.now();
-    setChangeOpacity(1);
-    if (!changeTimer) changeTimer = setInterval(stepChangeHighlight, 40);
-    if (flashBroken) return;
-    for (const item of modelItems) {                                  // 3D buildings that have appeared (and are already loaded)
-      if (!item.instances?.length) continue;
-      const now = item.from <= y && y <= item.to, was = item.from <= eff && eff <= item.to;
-      if (!now || was) continue;
-      if (item.instances.every(ref => ensureFlashColours(ref.batch))) flashStarts.set(item, performance.now());
-      else { flashBroken = true; break; }
-    }
-    if (flashStarts.size && !flashTimer) flashTimer = setInterval(stepFlash, 40);
-  }
-
   // ============================================================ annual year slider
   // While scrubbing, apply the current year at a capped cadence. This keeps the map visibly
   // developing beneath the slider without making every pointer event rebuild MapLibre filters.
@@ -5835,10 +5624,14 @@ async function start() {
     // The images must exist before the layer asks for them: a pattern that is missing while a tile is built either draws
     // as flat colour or forces that tile to rebuild once the image turns up. After prewarming this costs nothing.
     fieldTextures.ensure(currentSeason);
-    if (map.getLayer('base-fields-base')) map.setPaintProperty('base-fields-base', 'fill-color', fieldColour(currentSeason));
-    for (const look of fieldTexLooks)
-      if (map.getLayer(fieldTexId(look))) map.setPaintProperty(fieldTexId(look), 'fill-pattern', fieldPatternOf(look, currentSeason));
-    for (const d of RIG_LAYERS) if (map.getLayer(d.id)) map.setPaintProperty(d.id, 'line-color', rigColour(currentSeason, d.colour));
+    seasonPaint('base-fields-base', 'fill-color', fieldColour(currentSeason));
+    const season = currentSeason;
+    seasonPatterns(() => {
+      if (currentSeason !== season) return;
+      for (const look of fieldTexLooks)
+        if (map.getLayer(fieldTexId(look))) map.setPaintProperty(fieldTexId(look), 'fill-pattern', fieldPatternOf(look, season));
+    });
+    for (const d of RIG_LAYERS) seasonPaint(d.id, 'line-color', rigColour(currentSeason, d.colour));
   }
   // Tell the map what each field is showing this year. Only fields whose look changed are touched.
   function syncFieldLooks(force = false) {
@@ -5888,7 +5681,6 @@ async function start() {
     // Model candidates are scanned only when a building visibility boundary is crossed.
     // Camera movement has its own moveend hook, so ordinary years do not rescan all models.
     if (buildingsChanged) ensureModels();
-    highlightYearChange();
     map.triggerRepaint();
     lastApplyMs = performance.now() - t0;
   }
@@ -5921,11 +5713,27 @@ async function start() {
   let timelineTimer = null;
   const playButton = $('playTimeline');
   const speedSelect = $('timelineSpeed');
+  const playSeasons = $('playSeasons');
+  const stepSeason = (season, blendMs) => { $('season').value = season; selectSeason(season, blendMs); };
   const advanceTimeline = () => {
+    if (playSeasons.checked) {
+      // Seasons within each year: spring -> summer -> autumn -> winter, then the next year starts in spring.
+      const blend = Math.min(SEASON_PLAY_BLEND_MAX_MS, Number(speedSelect.value) * 0.8);
+      const i = SEASON_ORDER.indexOf(currentSeason);
+      if (i >= 0 && i < SEASON_ORDER.length - 1) { stepSeason(SEASON_ORDER[i + 1], blend); return; }
+      stepSeason(SEASON_ORDER[0], blend);
+    }
     const next = timelineIndex() >= Number(slider.max) ? Number(slider.min) : timelineIndex() + 1;
     slider.value = String(next);
     onYearChange(false);
   };
+  const speedLabels = [...speedSelect.options].map(o => o.textContent);
+  function syncSpeedLabels() {
+    const unit = playSeasons.checked ? 'season' : 'year';
+    [...speedSelect.options].forEach((o, i) => { o.textContent = speedLabels[i].replace(/year$/, unit); });
+    speedSelect.title = `Time per ${unit}`;
+  }
+  playSeasons.addEventListener('change', syncSpeedLabels);
   const scheduleTimeline = () => {
     if (timelineTimer !== null) clearInterval(timelineTimer);
     timelineTimer = setInterval(advanceTimeline, Number(speedSelect.value));
@@ -5936,15 +5744,33 @@ async function start() {
     playButton.textContent = '▶ Play';
     playButton.setAttribute('aria-label', 'Play timeline');
   };
-  playButton.addEventListener('click', () => {
-    if (timelineTimer !== null) { stopTimeline(); return; }
+  function startTimeline() {
     playButton.textContent = 'Ⅱ Pause';
     playButton.setAttribute('aria-label', 'Pause timeline');
     scheduleTimeline();
+  }
+  playButton.addEventListener('click', () => {
+    if (timelineTimer !== null) { stopTimeline(); return; }
+    startTimeline();
   });
   speedSelect.addEventListener('change', () => {
     if (timelineTimer !== null) scheduleTimeline();
   });
+
+  // Season drift: when the year has not changed for SEASON_DRIFT_AFTER_MS, the seasons turn slowly on their own,
+  // each change fading over SEASON_DRIFT_BLEND_MS. Moving the year (or picking a season) restarts the wait.
+  let driftYear = null, driftYearSince = performance.now(), lastDriftAt = -Infinity;
+  setInterval(() => {
+    const now = performance.now(), y = year();
+    if (y !== driftYear) { driftYear = y; driftYearSince = now; return; }
+    if (!$('seasonDrift').checked || TOUR_MODE || timelineTimer !== null || document.hidden) return;
+    const since = Math.max(driftYearSince, lastManualSeasonAt);
+    if (now - since < SEASON_DRIFT_AFTER_MS) return;                                   // first change once the wait is over,
+    if (lastDriftAt > since && now - lastDriftAt < SEASON_DRIFT_DWELL_MS) return;      // then one every dwell
+    lastDriftAt = now;
+    const i = SEASON_ORDER.indexOf(currentSeason);
+    stepSeason(SEASON_ORDER[(i + 1) % SEASON_ORDER.length], SEASON_DRIFT_BLEND_MS);
+  }, 1000);
   // ============================================================ toggles
   let fogNight = false;
   function applyFog(night) {
@@ -5974,7 +5800,7 @@ async function start() {
   $('bldVis').addEventListener('change', e => {
     buildingModelsVisible = e.target.checked;
     const v = buildingModelsVisible ? 'visible' : 'none';
-    ['master-footprints', ...APRON_LAYER_IDS, ...SHADOW_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
+    ['master-footprints', ...SHADOW_LAYER_IDS].forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', v));
     updateLampLightVisibility();
     syncAnim();
     map.triggerRepaint();
@@ -7152,10 +6978,25 @@ async function start() {
     stopTimeline(); stopAttract();
     if (HOME) map.flyTo({ ...HOME, duration: 4000, essential: true });
     if (IDLE_RESETS_YEAR) { slider.value = String(DEFAULT_YEAR); updateTimelineLabel(); onYearChange(true); }
-    startAttract();
+    if (ATTRACT_ENABLED) startAttract();
+    else if (IDLE_PLAYS_TIMELINE) startIdlePlay();
   }
-  function resetIdle() {
+  // Idle playback: the timeline scrolls through the years (optionally through the seasons of each year) until someone
+  // touches the screen. A touch on the play button itself just hands the running playback over to the visitor.
+  let idlePlayActive = false;
+  function startIdlePlay() {
+    playSeasons.checked = IDLE_PLAY_SEASONS; syncSpeedLabels();
+    if ([...speedSelect.options].some(o => Number(o.value) === IDLE_PLAY_STEP_MS)) speedSelect.value = String(IDLE_PLAY_STEP_MS);
+    if (IDLE_PLAY_SEASONS && currentSeason !== SEASON_ORDER[0]) stepSeason(SEASON_ORDER[0], 2000);
+    idlePlayActive = true;
+    startTimeline();
+  }
+  function resetIdle(e) {
     if (attractActive) stopAttract();
+    if (idlePlayActive) {
+      idlePlayActive = false;
+      if (!(e?.target instanceof Element && e.target.closest('#playTimeline, #timelineSpeed, #playSeasonsLabel'))) stopTimeline();
+    }
     const now = performance.now();
     if (idleTimer && now - lastIdleReset < 250) return;           // pointermove fires very often
     lastIdleReset = now;
