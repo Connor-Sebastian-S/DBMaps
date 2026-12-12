@@ -63,7 +63,7 @@ const BIRD_SCALE = 2.5;                              // birds are drawn this man
 const TIERS = {
   low:    { pixelRatio: 1,    maxTrees: 15000, mistPuffs: 160, animFps: 12, heightZoom: 14, treeMinZoom: 15.5, modelMinZoom: 15.5, waterMinZoom: 15,   waterMaxEdge: 45, boats: 3, birds: 10, lifeMinZoom: 15.5, tileCache: 16 },
   medium: { pixelRatio: 1, maxTrees: 30000, mistPuffs: 320, animFps: 15, heightZoom: 15, treeMinZoom: 15,   modelMinZoom: 15,   waterMinZoom: 14.5, waterMaxEdge: 30,   boats: 6, birds: 18, lifeMinZoom: 15, tileCache: 32 },
-  high:   { pixelRatio: 1,  maxTrees: 80000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 12, modelMinZoom: 12, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
+  high:   { pixelRatio: 1,  maxTrees: 200000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 12, modelMinZoom: 12, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
 };
 function chooseQuality() {
   const q = new URLSearchParams(location.search).get('quality');
