@@ -1,7 +1,7 @@
 // Viewer build: v22 automatic event surface placement + v21 warm window lighting.
 import * as THREE from 'three';
 import { areaBounds, padBounds, padBoundsM, buildBankLines, dateConfidence, confidenceProps, dateRangeText, CONF_LABEL, inBounds, centroid, generateTrees, localiseTrees, packTreeChunk,
-         buildTreeMeshes, buildWater, makeWaterTest, makeCorridors, transportClass,
+         buildTreeMeshes, buildWater, makeWaterTest, makeCorridors, makeBuildingClearance, combineClearances, transportClass,
          planMist, riverPaths, planBoats, boatState, buildBirdMesh, planBirds, tolerantHeight,
          makeFrame, Heightfield, terrariumM, mercX, mercY,
          geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from './viewer_utils.js';
@@ -30,6 +30,12 @@ const EXAGGERATION = 1.0;
 const MODERN_FROM = -99999;             // no from_year = present from the start of the timeline (to_year null = still here)
 const FOREST_UNDATED_FROM = MODERN_FROM; // forests/trees follow the SAME rule as buildings; set to null to keep
                                          // forests that have no from_year visible in every year
+const CLEAR_TREES_FOR_BUILDINGS = true;  // trees inside a building's footprint are hidden from the year it appears (back again after its to_year).
+                                         // A building with clear_trees = false (or "no") leaves the trees alone.
+const BUILDING_TREE_MARGIN_M = 2;        // ...and trees within this many metres of its walls too, so crowns do not poke through
+const BORDER_TREE_DENSITY = 12;          // borders with the "trees" box ticked: average trees per 100 m of line (a border can override with tree_density)
+const BORDER_TREE_HEIGHT = 8;            // mean tree height in metres for border trees (a border can override with tree_h)
+const BORDER_TREE_SPREAD_M = 1.5;        // border trees wander up to this far either side of the line
 const TERRAIN_MAXZOOM = 16;
 const FLOW_REVERSE = false;             // true if your waterway lines are digitised upstream
 const FLOW_SPEED = 3.0;                 // multiplier on the flow speed (rivers ~1 m/s)
@@ -63,7 +69,7 @@ const BIRD_SCALE = 2.5;                              // birds are drawn this man
 const TIERS = {
   low:    { pixelRatio: 1,    maxTrees: 15000, mistPuffs: 160, animFps: 12, heightZoom: 14, treeMinZoom: 15.5, modelMinZoom: 15.5, waterMinZoom: 15,   waterMaxEdge: 45, boats: 3, birds: 10, lifeMinZoom: 15.5, tileCache: 16 },
   medium: { pixelRatio: 1, maxTrees: 30000, mistPuffs: 320, animFps: 15, heightZoom: 15, treeMinZoom: 15,   modelMinZoom: 15,   waterMinZoom: 14.5, waterMaxEdge: 30,   boats: 6, birds: 18, lifeMinZoom: 15, tileCache: 32 },
-  high:   { pixelRatio: 1,  maxTrees: 200000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 12, modelMinZoom: 12, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
+  high:   { pixelRatio: 1,  maxTrees: 80000, mistPuffs: 520, animFps: 18, heightZoom: 15, treeMinZoom: 12, modelMinZoom: 12, waterMinZoom: 14,   waterMaxEdge: 20, boats: 9, birds: 32, lifeMinZoom: 14.5,  tileCache: 64 },
 };
 function chooseQuality() {
   const q = new URLSearchParams(location.search).get('quality');
@@ -88,6 +94,7 @@ const $ = id => document.getElementById(id);
 const statusEl = $('status');
 const tick = () => new Promise(r => setTimeout(r, 0));
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const treeBoxTicked = v => v === true || v === 1 || (typeof v === 'string' && ['true', 'yes', '1', 'on', 'checked'].includes(v.trim().toLowerCase()));   // the borders "trees" checkbox
 const toYear = v => (v == null || v === '' || !Number.isFinite(Number(v))) ? null : Number(v);
 const rgb = hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255);
 const mixHex = (a, b, t) => '#' + rgb(a).map((v, i) => Math.round((v + (rgb(b)[i] - v) * t) * 255).toString(16).padStart(2, '0')).join('');
@@ -3542,11 +3549,16 @@ async function start() {
 
     // trees: three prebuilt geometry LODs share exactly the same per-tree instance data.
     // The far and medium meshes use fewer triangles; the original geometry remains the close-up LOD.
-    if (forests.features.length) {
+    const borderTreeLines = borders.features.filter(f => ['LineString', 'MultiLineString'].includes(f.geometry?.type) && treeBoxTicked(f.properties?.trees));
+    if (forests.features.length || borderTreeLines.length) {
       statusEl.textContent = 'Planting trees…'; Loader.set('scene', 0.3, 'Planting trees…');
       // The tree cap grows with the area drawn, so planting the mist strip does not thin the woods inside the area.
       const trees = generateTrees(forests, DRAW_AREA, { maxTrees: Math.round(TIER.maxTrees * DRAW_RATIO), undatedFrom: FOREST_UNDATED_FROM ?? -99999,
-        clearance: transportFeatures.length ? makeCorridors(transportFeatures, DRAW_AREA) : null, edgeFade: 0 });
+        clearance: combineClearances(
+          transportFeatures.length ? makeCorridors(transportFeatures, DRAW_AREA) : null,
+          CLEAR_TREES_FOR_BUILDINGS && master?.features.length ? makeBuildingClearance(master.features, DRAW_AREA, BUILDING_TREE_MARGIN_M) : null),
+        lines: { type: 'FeatureCollection', features: borderTreeLines }, lineDensity: BORDER_TREE_DENSITY, lineHeight: BORDER_TREE_HEIGHT, lineSpreadM: BORDER_TREE_SPREAD_M,
+        edgeFade: 0 });
       const loc = localiseTrees(trees, frame, heightAt);
 
       const meshesByLod = [buildTreeMeshes(0), buildTreeMeshes(1), buildTreeMeshes(2)];

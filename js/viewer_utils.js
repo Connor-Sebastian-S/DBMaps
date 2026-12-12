@@ -113,6 +113,8 @@ function hashString(s) {
 
 const U = (rnd, a, b) => a + (b - a) * rnd();
 const yearOr = (v, d) => (v != null && v !== '' && Number.isFinite(Number(v))) ? Number(v) : d;
+// A GeoJSON "checkbox" field: true / 1 / "true" / "yes" / "on" / "checked" all count as ticked.
+const isTicked = v => v === true || v === 1 || (typeof v === 'string' && ['true', 'yes', '1', 'on', 'checked'].includes(v.trim().toLowerCase()));
 
 function ringContains(ring, x, y) {
   let inside = false;
@@ -456,8 +458,13 @@ function makeRowIndex(rings, y0, dy, rows) {
 // buildings); a forest with no from_year starts at `undatedFrom` (default: always there).
 // `clearance(lon, lat)` (see makeCorridors) keeps trees off roads and railways while those exist.
 // Returns trees as parallel typed arrays (see below). Only trees inside `box` ([W,S,E,N], inset by
-// insetM so crowns never poke out) are made, thinned evenly to at most maxTrees.
-export function generateTrees(forests, box, { maxTrees = 40000, insetM = 4, undatedFrom = NO_FROM, clearance = null, edgeFade = 24 } = {}) {
+// insetM so crowns never poke out) are made. Forest trees are thinned evenly to at most maxTrees; border trees
+// (see `lines` below) are extra and are never thinned.
+// Border trees: any LineString/MultiLineString feature in `lines` (borders.geojson) whose `trees` field is ticked gets trees at
+// random intervals along it, `lineDensity` trees per 100 m on average (override per feature with `tree_density`), scattered up to
+// lineSpreadM metres either side of the line. Optional per-feature `tree_type`, `tree_h`, `from_year`, `to_year`.
+export function generateTrees(forests, box, { maxTrees = 40000, insetM = 4, undatedFrom = NO_FROM, clearance = null, edgeFade = 24,
+                                              lines = null, lineDensity = 12, lineHeight = 8, lineSpreadM = 1.5 } = {}) {
   const lat0 = (box[1] + box[3]) / 2;
   const mLon = M_PER_DEG_LON_EQ * Math.cos(lat0 * Math.PI / 180);
   const ix = insetM / mLon, iy = insetM / M_PER_DEG_LAT;
@@ -521,13 +528,55 @@ export function generateTrees(forests, box, { maxTrees = 40000, insetM = 4, unda
     }
   });
 
+  const forestCount = c.lon.length;                       // everything after this index is a border tree, which the maxTrees cap never touches
+  (lines?.features || []).forEach((f, fi) => {
+    const p = f.properties || {}, g = f.geometry;
+    if (!isTicked(p.trees)) return;
+    const parts = g?.type === 'LineString' ? [g.coordinates] : g?.type === 'MultiLineString' ? g.coordinates : [];
+    if (!parts.length) return;
+    const rnd = mulberry32(hashString('border:' + String(p.id ?? fi)));
+    const spacing = 100 / (Number(p.tree_density) > 0 ? Number(p.tree_density) : lineDensity);
+    const type = p.tree_type === 'conifer' || p.tree_type === 'broadleaf' ? p.tree_type : p.tree_type === 'mixed' ? 'mixed' : 'broadleaf';
+    const meanH = Number(p.tree_h) > 0 ? Number(p.tree_h) : lineHeight;
+    // borders have no "undated" rule of their own: no from_year = there from the start of the timeline
+    const from = yearOr(p.from_year, NO_FROM), to = yearOr(p.to_year, NO_TO);
+    for (const part of parts) {
+      let carry = rnd() * spacing;                                     // distance from the start to the first tree
+      for (let i = 0; i + 1 < part.length; i++) {
+        const ax = part[i][0] * mLon, ay = part[i][1] * M_PER_DEG_LAT;
+        const dx = part[i + 1][0] * mLon - ax, dy = part[i + 1][1] * M_PER_DEG_LAT - ay;
+        const len = Math.hypot(dx, dy);
+        if (len < 1e-9) continue;
+        const nx = -dy / len, ny = dx / len;
+        let d = carry;
+        while (d < len) {
+          const off = (rnd() - 0.5) * 2 * lineSpreadM;
+          const px = (ax + dx * (d / len) + nx * off) / mLon, py = (ay + dy * (d / len) + ny * off) / M_PER_DEG_LAT;
+          // every random number is drawn before any test, so editing the map never moves the other trees on the line
+          const kind = (type === 'mixed' ? rnd() < 0.5 : type === 'conifer') ? 1 : 0;
+          const h = meanH * (0.75 + 0.5 * rnd()), variety = pickVariety(kind, rnd()), yaw = rnd() * TAU;
+          const tone = U(rnd, 0.9, 1.12), jit = U(rnd, 0.88, 1.12), clump = U(rnd, 0.8, 1.15), shade = Math.floor(rnd() * 4);
+          d += spacing * (0.35 + 1.3 * rnd());                          // random gap, averaging `spacing`
+          if (px < bx[0] || px > bx[2] || py < bx[1] || py > bx[3]) continue;
+          const blocks = clearance && clearance(px, py);
+          for (const [pf, pt] of (blocks ? subtractYears(from, to, blocks) : [[from, to]])) {
+            c.lon.push(px); c.lat.push(py); c.h.push(h); c.kind.push(kind); c.variety.push(variety); c.yaw.push(yaw);
+            c.tone.push(tone); c.jit.push(jit); c.clump.push(clump); c.shade.push(shade); c.from.push(pf); c.to.push(pt);
+          }
+        }
+        carry = d - len;
+      }
+    }
+  });
+
   const candidates = c.lon.length;
   let keep = null, thin = 1;
-  if (candidates > maxTrees) {                            // deterministic, even thinning to the cap
-    thin = maxTrees / candidates;
+  if (forestCount > maxTrees) {                           // deterministic, even thinning of the FOREST trees to the cap
+    thin = maxTrees / forestCount;
     const rnd = mulberry32(12345);
     keep = [];
-    for (let i = 0; i < candidates; i++) if (rnd() < thin) keep.push(i);
+    for (let i = 0; i < forestCount; i++) if (rnd() < thin) keep.push(i);
+    for (let i = forestCount; i < candidates; i++) keep.push(i);   // border trees are always all kept
   }
   const count = keep ? keep.length : candidates;
   const pick = (arr, Type) => {
@@ -1215,6 +1264,68 @@ export function subtractYears(from, to, blocks) {
   }
   if (cursor <= to) pieces.push([cursor, to]);
   return pieces;
+}
+
+// Ground that buildings stand on: trees inside a building's footprint (or within marginM metres of its walls) are hidden for the
+// years that building exists, so a wood does not need reshaping when a building appears. Same return shape as makeCorridors:
+// (lon, lat) -> null, or the [from, to] year ranges during which that spot is built on. A building whose `clear_trees` field is
+// false (or "no" / 0) leaves the trees alone, e.g. a ruin or a woodman's hut.
+export function makeBuildingClearance(features, box, marginM = 2) {
+  const lat0 = (box[1] + box[3]) / 2, mLon = M_PER_DEG_LON_EQ * Math.cos(lat0 * Math.PI / 180), mLat = M_PER_DEG_LAT;
+  const CELL = 40, cells = new Map(), key = (i, j) => i * 65536 + j;
+  const toM = ring => ring.map(([lon, lat]) => [(lon - box[0]) * mLon, (lat - box[1]) * mLat]);   // metres from the box's SW corner
+  for (const f of features) {
+    const p = f.properties || {}, g = f.geometry;
+    if (!g || p.clear_trees === false || p.clear_trees === 0 || (typeof p.clear_trees === 'string' && ['false', 'no', '0', 'off'].includes(p.clear_trees.trim().toLowerCase()))) continue;
+    const from = yearOr(p._from, yearOr(p.from_year, NO_FROM)), to = yearOr(p._to, yearOr(p.to_year, NO_TO));
+    for (const rings of polygonsOf(g)) {
+      if (!rings[0] || rings[0].length < 3) continue;
+      const m = rings.map(toM), outer = m[0];
+      let w = Infinity, s = Infinity, e = -Infinity, n = -Infinity;
+      for (const [x, y] of outer) { w = Math.min(w, x); e = Math.max(e, x); s = Math.min(s, y); n = Math.max(n, y); }
+      w -= marginM; s -= marginM; e += marginM; n += marginM;
+      const entry = { rings: m, w, s, e, n, from, to };
+      for (let ci = Math.floor(w / CELL); ci <= Math.floor(e / CELL); ci++)
+        for (let cj = Math.floor(s / CELL); cj <= Math.floor(n / CELL); cj++) {
+          const k = key(ci, cj);
+          let list = cells.get(k);
+          if (!list) cells.set(k, list = []);
+          list.push(entry);
+        }
+    }
+  }
+  const m2 = marginM * marginM;
+  const nearWall = (ring, x, y) => {
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const ax = ring[j][0], ay = ring[j][1], dx = ring[i][0] - ax, dy = ring[i][1] - ay, l2 = dx * dx + dy * dy;
+      const t = l2 > 0 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+      const ex = x - (ax + t * dx), ey = y - (ay + t * dy);
+      if (ex * ex + ey * ey <= m2) return true;
+    }
+    return false;
+  };
+  return (lon, lat) => {
+    const x = (lon - box[0]) * mLon, y = (lat - box[1]) * mLat, list = cells.get(key(Math.floor(x / CELL), Math.floor(y / CELL)));
+    if (!list) return null;
+    let out = null;
+    for (const b of list) {
+      if (x < b.w || x > b.e || y < b.s || y > b.n) continue;
+      if (polygonContains(b.rings, x, y) || (marginM > 0 && nearWall(b.rings[0], x, y))) (out ||= []).push([b.from, b.to]);
+    }
+    return out;
+  };
+}
+
+// Merge several clearance functions (makeCorridors, makeBuildingClearance, ...; nulls are ignored) into one.
+export function combineClearances(...fns) {
+  const list = fns.filter(Boolean);
+  if (!list.length) return null;
+  if (list.length === 1) return list[0];
+  return (lon, lat) => {
+    let out = null;
+    for (const fn of list) { const r = fn(lon, lat); if (r) out = out ? out.concat(r) : r.slice(); }
+    return out;
+  };
 }
 
 // Split a triangle list into square map cells so off-screen cells can be skipped. Chunks share the same
