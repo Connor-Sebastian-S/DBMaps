@@ -895,6 +895,59 @@ async function deriveRoadCentrelines(polys, onProgress) {
   return features;
 }
 
+// ---- Street lamps along roads -----------------------------------------------------------------------------------------
+// Author a road polygon in roads_areas.geojson with   "lamps": true   (or "both" | "alternate" | "left" | "right")
+// and lamps of the right period are generated along it at realistic spacing, set just behind the kerb.
+// Optional extra fields on the same polygon:
+//   lamps_from_year / lamps_to_year   when the lamps exist (default: the road's own dates, and no earlier than LAMP_ERAS[0].from)
+//   lamp_type                         force one model: victorian | midcentury | modern | modern_residential
+//   lamp_spacing                      metres along the road for each lamp (default depends on the era)
+//   lamp_offset                       metres from the road edge to the lamp post (default LAMP_KERB_OFFSET)
+// "left"/"right" are judged looking along the road from its west end (or south end, if it runs mainly north-south).
+const LAMP_MODEL_DIR = 'models/lamps/';
+const LAMP_ASSET_REVISION = 'street-lamps-v1';
+const LAMP_MIN_ZOOM = 15;
+const LAMP_KERB_OFFSET = 0.7;        // metres from the road edge to the post
+const LAMP_END_MARGIN = 6;           // keep lamps this far from the ends of a road piece (junctions, joins to other roads)
+const LAMP_DEDUPE_M = 4;             // overlapping road polygons must not stack two lamps on the same spot
+// Periods, in order. `from` is inclusive, `to` exclusive. These are placeholders for the curators to settle (like the
+// electric-window cutoff): gas lamps, then electric columns with sodium lanterns, then modern tapered columns.
+const LAMP_ERAS = [
+  { type: 'victorian',  from: 1850, to: 1935 },
+  { type: 'midcentury', from: 1935, to: 1975 },
+  { type: 'modern',     from: 1975, to: 99999, minorType: 'modern_residential' },
+];
+const LAMP_SPACING_M = { victorian: 30, midcentury: 36, modern: 40, modern_residential: 28 };   // along-road distance between lamps
+const LAMP_TYPES = new Set(['victorian', 'midcentury', 'modern', 'modern_residential']);
+const LAMP_FALLBACK_HALFWIDTH = { major: 3.5, minor: 2.5, track: 1.5 };
+// "lamps" field -> null (none) or one of auto | both | alternate | left | right
+function parseLampSides(v) {
+  if (v == null || v === false || v === 0) return null;
+  const t = String(v).trim().toLowerCase();
+  if (['', 'no', 'false', '0', 'none', 'off'].includes(t)) return null;
+  if (t === 'staggered' || t === 'alternate') return 'alternate';
+  if (['both', 'opposite', 'left', 'right'].includes(t)) return t === 'opposite' ? 'both' : t;
+  return 'auto';                                                  // true, 1, "yes", "true", ...
+}
+// Half the carriageway width of a road polygon (area / perimeter, in metres), so lamps can sit beside the edge.
+function polyHalfWidthM(geom) {
+  const parts = geom?.type === 'Polygon' ? [geom.coordinates] : geom?.type === 'MultiPolygon' ? geom.coordinates : [];
+  let A = 0, P = 0;
+  for (const rings of parts) {
+    if (!rings?.[0]?.length) continue;
+    const lat0 = rings[0][0][1], kx = 111320 * Math.cos(lat0 * Math.PI / 180), ky = 110574;
+    rings.forEach((r, ri) => {
+      let a = 0;
+      for (let i = 0; i < r.length - 1; i++) {
+        const x0 = r[i][0] * kx, y0 = r[i][1] * ky, x1 = r[i + 1][0] * kx, y1 = r[i + 1][1] * ky;
+        a += x0 * y1 - x1 * y0; P += Math.hypot(x1 - x0, y1 - y0);
+      }
+      A += (ri === 0 ? 1 : -1) * Math.abs(a) / 2;
+    });
+  }
+  return P > 0 && A > 0 ? Math.min(15, Math.max(0.8, A / P)) : null;
+}
+
 async function start() {
   // Warm the glTF loader modules now (the import map is active here), so they are cached before the first model is needed.
   for (const m of ['loaders/GLTFLoader.js', 'loaders/DRACOLoader.js', 'libs/meshopt_decoder.module.js']) import('three/addons/' + m).catch(() => {});
@@ -1168,7 +1221,8 @@ async function start() {
     ...f, properties: { ...(f.properties || {}), ...roadSurfaceProps(f.properties || {}) }
   }));
   roadAreas.features = roadAreas.features.map(f => ({
-    ...f, properties: { ...(f.properties || {}), ...roadSurfaceProps(f.properties || {}) }
+    ...f, properties: { ...(f.properties || {}), ...roadSurfaceProps(f.properties || {}),
+      ...(parseLampSides(f.properties?.lamps) ? { _road_halfwidth: polyHalfWidthM(f.geometry) } : {}) }     // used to set lamps beside the road edge
   }));
   // Road centrelines: traced from the road polygons (roads_areas.geojson), or taken from roads.geojson as a fallback.
   const notRail = f => { const p = f.properties || {}; return String(p.kind || '').toLowerCase() !== 'rail' && String(p.cls || '').toLowerCase() !== 'rail'; };
@@ -1834,6 +1888,7 @@ async function start() {
   const railwayRoot = new THREE.Group();
   const roadBridgeRoot = new THREE.Group();
   const borderRoot = new THREE.Group();
+  const lampRoot = new THREE.Group();               // street lamps along roads flagged "lamps" (instanced, see ensureLamps)
   const eventRoot = new THREE.Group();              // lazily loaded, phase-driven historical event objects
   const trainGroup = new THREE.Group();
   const farmLifeRoot = new THREE.Group();                 // livestock, workers and machinery on dated farm fields
@@ -1845,6 +1900,8 @@ async function start() {
   railwayRoot.name = '3d-railway-models';
   roadBridgeRoot.name = '3d-road-bridges';
   borderRoot.name = '3d-border-models';
+  lampRoot.name = 'street-lamps';
+  lampRoot.visible = false;
   eventRoot.name = 'historical-event-objects';
   eventRoot.visible = false;
   trainGroup.name = 'historical-trains';
@@ -1903,7 +1960,7 @@ async function start() {
     }
   }
   modelRoot.matrixWorldAutoUpdate = false;            // static root; each BatchedMesh instance matrix is baked once
-  localScene.add(waterGroup, treeGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup);
+  localScene.add(waterGroup, treeGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, lampRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup);
 
   let hf = null;                                    // Heightfield (set once loaded)
   let heightAt = () => 0;                           // (east, north) in metres -> ground height
@@ -2478,6 +2535,7 @@ async function start() {
   let railwayModelsOn = $('railModelsVis').checked;
   let roadBridgeModelsOn = $('roadBridgeModelsVis').checked;
   let borderModelsOn = $('borderVis').checked;
+  let lampsOn = $('lampVis').checked;
   let trainTrafficOn = $('trainTrafficVis').checked;
   const activeTrains = []; // moving and parked consists remain in this list until removed intentionally
   const trainTemplateCache = new Map();
@@ -2506,6 +2564,23 @@ async function start() {
   const borderState = new Map();
   const borderFailures = [];
   let borderModelsShown = 0, borderModelsPending = 0;
+  const lampGroups = new Map();                    // type -> { items: [{ base, lo, hi }], meshes: [{ im, local }], sig }
+  let lampState = 'idle', lampsShown = 0, lampTotal = 0;
+  const lampFailures = [];
+  const lampTmp = new THREE.Matrix4();
+  const lampSpecOf = p => {
+    const sides = parseLampSides(p.lamps);
+    if (!sides) return null;
+    const type = String(p.lamp_type || '').trim().toLowerCase();
+    const sp = Number(p.lamp_spacing), off = Number(p.lamp_offset);
+    return { sides, type: LAMP_TYPES.has(type) ? type : null,
+      from: toYear(p.lamps_from_year), to: toYear(p.lamps_to_year),
+      spacing: Number.isFinite(sp) && sp >= 5 ? sp : null, offset: Number.isFinite(off) ? off : null };
+  };
+  const lampCandidates = roadCentres.features.filter(f => {
+    const p = f.properties || {};
+    return lampSpecOf(p) && !flagYes(p.bridge) && !flagYes(p.tunnel);
+  });
   const modelState = new Map();
   const modelFailureDetails = [];
   let modelOk = 0, modelFallbackCount = 0, modelFailed = 0, gltfLoaderPromise = null;
@@ -3204,6 +3279,7 @@ async function start() {
       railwayRoot.visible = railwayModelsOn && railwayModelsShown > 0 && zoom >= RAILWAY_MODEL_MIN_ZOOM;
       roadBridgeRoot.visible = roadBridgeModelsOn && roadBridgeModelsShown > 0 && zoom >= ROAD_BRIDGE_MODEL_MIN_ZOOM;
       borderRoot.visible = borderModelsOn && borderModelsShown > 0 && zoom >= BORDER_MODEL_MIN_ZOOM;
+      lampRoot.visible = lampsOn && lampsShown > 0 && (preloading || zoom >= LAMP_MIN_ZOOM);
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
       farmLifeRoot.visible = farmLifeOn && farmLifeActiveCount > 0 && zoom >= FARM_LIFE_MIN_ZOOM;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
@@ -3219,7 +3295,7 @@ async function start() {
       if (probe.hideWorld) { worldDrawn = false; return; }
       const warmMode = warmQueue.length ? warmQueue[0] : null, warming = warmMode !== null;
       const treeDraw = treeGroup.visible && activeTreeLod >= 0 && treeLodGroups[activeTreeLod].children.length > 0;
-      const drawWorld = warming || treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
+      const drawWorld = warming || treeDraw || [waterGroup, boatGroup, birdGroup, mistGroup, smokeGroup, lampLightRoot, railwayRoot, roadBridgeRoot, borderRoot, lampRoot, eventRoot, trainGroup, farmLifeRoot, modelRoot, tourPinGroup, trafficGroup].some(g => g.visible && g.children.length);
       if (!drawWorld) { worldDrawn = false; return; }
 
       const r = this.renderer;
@@ -3705,6 +3781,7 @@ async function start() {
     ensureRailwayModels();
     ensureRoadBridgeModels();
     ensureBorderModels();
+    ensureLamps();
     ensureTrainTraffic();
   });
 
@@ -4513,7 +4590,7 @@ async function start() {
     const c = map.getCenter(), lon = Math.min(CAMERA_BOX[2], Math.max(CAMERA_BOX[0], c.lng)), lat = Math.min(CAMERA_BOX[3], Math.max(CAMERA_BOX[1], c.lat));
     if (Math.abs(lon - c.lng) > 1e-6 || Math.abs(lat - c.lat) > 1e-6) map.easeTo({ center: [lon, lat], duration: 350, essential: true });
   });
-  map.on('moveend', () => { ensureModels(); ensureRailwayModels(); ensureRoadBridgeModels(); ensureBorderModels(); ensureTrainTraffic(); });
+  map.on('moveend', () => { ensureModels(); ensureRailwayModels(); ensureRoadBridgeModels(); ensureBorderModels(); ensureLamps(); ensureTrainTraffic(); });
 
   // Geometry layout is part of the global batch key: BatchedMesh requires every geometry
   // in one batch to expose the same attributes. Material UUIDs are now canonical across GLBs.
@@ -5379,6 +5456,169 @@ async function start() {
     updateBorderVisibility(); updateStatus(); map.triggerRepaint();
   }
 
+  // ---- Street lamps ----------------------------------------------------------------------------------------------
+  // Every centreline whose road polygon has a "lamps" field gets lamps at the spacing of each period it was lit in. All the
+  // lamps of one model share one InstancedMesh per sub-mesh, and the year slider just changes which instances are drawn.
+  // Lamp GLBs follow the window-material naming contract (window_glow_lamp / window_glow_bright / window_glass), so the
+  // lanterns light up in night mode like the building windows: dim orange before the electric cutoff, full glow after.
+  // GLB convention: Y up, origin at the foot of the post, lantern arm pointing along +X.
+  function flagYes(v) { return v === true || v === 1 || /^(yes|true|1|viaduct|aqueduct|movable|cantilever|suspension|arch)/i.test(String(v ?? '')); }
+
+  function computeLampPlacements() {
+    const out = [];
+    const hash = new Map();                                        // coarse grid for de-duplicating overlapping polygons
+    const cellOf = (e, n) => `${Math.floor(e / LAMP_DEDUPE_M)},${Math.floor(n / LAMP_DEDUPE_M)}`;
+    const dupe = (type, e, n, lo, hi) => {
+      const ci = Math.floor(e / LAMP_DEDUPE_M), cj = Math.floor(n / LAMP_DEDUPE_M);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+        for (const o of hash.get(`${ci + i},${cj + j}`) || [])
+          if (o.type === type && o.lo <= hi && lo <= o.hi && Math.hypot(o.e - e, o.n - n) < LAMP_DEDUPE_M) return true;
+      }
+      return false;
+    };
+    for (const f of lampCandidates) {
+      const p = f.properties || {}, spec = lampSpecOf(p), cls = String(p.cls || '').toLowerCase();
+      const halfW = p._road_halfwidth || LAMP_FALLBACK_HALFWIDTH[cls] || 2.5;
+      const off = halfW + (spec.offset ?? LAMP_KERB_OFFSET);
+      const roadLo = Number.isFinite(p._road_from) ? p._road_from : -99999, roadHi = Number.isFinite(p._road_to) ? p._road_to : 99999;
+      const lo0 = Math.max(roadLo, spec.from ?? -99999), hi0 = Math.min(roadHi, spec.to ?? 99999);
+      // the periods this road is lit in: a forced lamp_type has one period (from lamps_from_year, else the first era's start)
+      const eras = spec.type
+        ? [{ type: spec.type, from: spec.from ?? LAMP_ERAS[0].from, to: 99999 }]
+        : LAMP_ERAS.map(e => ({ type: (e.minorType && cls === 'minor') ? e.minorType : e.type, from: e.from, to: e.to }));
+      const g = f.geometry;
+      const lines = g?.type === 'LineString' ? [g.coordinates] : g?.type === 'MultiLineString' ? g.coordinates : [];
+      for (const line of lines) {
+        let pts = [], cum = [0];
+        for (const c of line) {
+          const [e, n] = frame.toLocal(Number(c[0]), Number(c[1]));
+          if (!Number.isFinite(e) || !Number.isFinite(n)) continue;
+          const last = pts[pts.length - 1];
+          if (last) { const d = Math.hypot(e - last[0], n - last[1]); if (d < 0.25) continue; cum.push(cum[cum.length - 1] + d); }
+          pts.push([e, n]);
+        }
+        if (pts.length < 2) continue;
+        // canonical direction (west->east, or south->north for N-S roads) so "left"/"right" mean the same thing every time
+        const dE = pts[pts.length - 1][0] - pts[0][0], dN = pts[pts.length - 1][1] - pts[0][1];
+        if (Math.abs(dE) >= Math.abs(dN) ? dE < 0 : dN < 0) {
+          pts = pts.slice().reverse();
+          const L = cum[cum.length - 1]; cum = cum.map(v => L - v).reverse();
+        }
+        const len = cum[cum.length - 1];
+        let seg = 0;
+        const at = s => {                                          // point at distance s along the line
+          s = Math.max(0, Math.min(len, s));
+          while (seg > 0 && cum[seg] > s) seg--;
+          while (seg < pts.length - 2 && cum[seg + 1] < s) seg++;
+          const t = (s - cum[seg]) / Math.max(1e-6, cum[seg + 1] - cum[seg]);
+          return [pts[seg][0] + (pts[seg + 1][0] - pts[seg][0]) * t, pts[seg][1] + (pts[seg + 1][1] - pts[seg][1]) * t];
+        };
+        for (const era of eras) {
+          const lo = Math.max(lo0, era.from), hi = Math.min(hi0, era.to - 1);
+          if (lo > hi) continue;
+          const spacing = spec.spacing ?? LAMP_SPACING_M[era.type] ?? 35;
+          const usable = len - 2 * LAMP_END_MARGIN;
+          if (usable < 0) continue;
+          const n = Math.floor(usable / spacing) + 1, step = n > 1 ? usable / (n - 1) : 0;
+          let sides = spec.sides;
+          if (sides === 'auto') sides = halfW * 2 >= 6 ? 'alternate' : 'left';       // wide roads staggered, narrow ones one side
+          for (let k = 0; k < n; k++) {
+            const s = n > 1 ? LAMP_END_MARGIN + k * step : len / 2;
+            const a = at(s - 3), b = at(s + 3), c = at(s);        // tangent smoothed over 6 m, so a jagged traced line doesn't wobble the lamps
+            const tl = Math.hypot(b[0] - a[0], b[1] - a[1]); if (tl < 1e-6) continue;
+            const tx = (b[0] - a[0]) / tl, ty = (b[1] - a[1]) / tl;
+            const pickSides = sides === 'both' ? ['left', 'right'] : sides === 'alternate' ? [k % 2 === 0 ? 'left' : 'right'] : [sides];
+            for (const side of pickSides) {
+              const nx = side === 'left' ? -ty : ty, ny = side === 'left' ? tx : -tx;   // outward normal on that side
+              const e = c[0] + nx * off, nn = c[1] + ny * off;
+              if (dupe(era.type, e, nn, lo, hi)) continue;
+              const z = Number(heightAt(e, nn)); if (!Number.isFinite(z)) continue;
+              const rec = { type: era.type, e, n: nn, z, yaw: Math.atan2(-ny, -nx), lo, hi };     // arm (+X) points back at the road
+              out.push(rec);
+              const key = cellOf(e, nn); (hash.get(key) || hash.set(key, []).get(key)).push(rec);
+            }
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  async function ensureLamps() {
+    if (!lampsOn || !lampCandidates.length || lampState !== 'idle') return;
+    if (!preloading && map.getZoom() < LAMP_MIN_ZOOM - 0.4) return;
+    lampState = 'loading';
+    try {
+      await ensureTerrainReady(); if (!hf) throw new Error('Terrain heightfield is unavailable');
+      const placements = computeLampPlacements();
+      if (!placements.length) { lampState = 'ready'; updateStatus(); return; }
+      gltfLoaderPromise ||= (async () => {
+        const [{ GLTFLoader }, { DRACOLoader }, { MeshoptDecoder }] = await Promise.all([
+          import('three/addons/loaders/GLTFLoader.js'), import('three/addons/loaders/DRACOLoader.js'),
+          import('three/addons/libs/meshopt_decoder.module.js')
+        ]);
+        return new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath(DRACO_PATH)).setMeshoptDecoder(MeshoptDecoder);
+      })();
+      const loader = await gltfLoaderPromise;
+      const types = [...new Set(placements.map(x => x.type))];
+      await Promise.all(types.map(async type => {
+        const items = placements.filter(x => x.type === type).map(x => ({
+          base: new THREE.Matrix4().makeTranslation(x.e, x.n, x.z).multiply(rotX).multiply(new THREE.Matrix4().makeRotationY(x.yaw)),
+          lo: x.lo, hi: x.hi,
+        }));
+        const url = new URL(`${LAMP_MODEL_DIR}lamp_${type}.glb`, BASE); url.searchParams.set('assetrev', LAMP_ASSET_REVISION);
+        try {
+          const gltf = await loader.loadAsync(url.href), root = gltf.scene;
+          root.updateMatrixWorld(true);
+          const inv = root.matrixWorld.clone().invert(), meshes = [], seen = new Set();
+          root.traverse(node => {
+            if (!node.isMesh || !node.geometry) return;
+            const mat = Array.isArray(node.material) ? node.material : [node.material];
+            for (const m of mat) if (m && !seen.has(m.uuid)) { seen.add(m.uuid); registerWindowMaterial(m); }   // lanterns glow at night
+            const im = new THREE.InstancedMesh(node.geometry, node.material, items.length);
+            im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            im.frustumCulled = false; im.count = 0; im.castShadow = false; im.receiveShadow = false;
+            im.name = `lamp-${type}-${node.name || meshes.length}`;
+            meshes.push({ im, local: inv.clone().multiply(node.matrixWorld) });
+            lampRoot.add(im);
+          });
+          if (!meshes.length) throw new Error('no meshes in model');
+          lampGroups.set(type, { items, meshes, sig: '' });
+        } catch (err) {
+          lampFailures.push({ type, url: url.href, message: err?.message || String(err) });
+          console.warn(`Street lamp model failed (${type}; ${url.href}):`, err);
+        }
+      }));
+      lampTotal = [...lampGroups.values()].reduce((a, g) => a + g.items.length, 0);
+      lampState = 'ready';
+    } catch (err) {
+      lampState = 'failed'; lampFailures.push({ message: err?.message || String(err) });
+      console.warn('Street lamps could not be placed:', err);
+    }
+    updateLampVisibility(); updateStatus(); map.triggerRepaint();
+  }
+  // Writes only the lamps whose period includes the current year into each instanced mesh (skipped if nothing changed).
+  function updateLampVisibility(y = year()) {
+    let shown = 0, changed = false;
+    for (const g of lampGroups.values()) {
+      let c = 0, sig = 0;
+      for (let i = 0; i < g.items.length; i++) { const it = g.items[i]; if (it.lo <= y && y <= it.hi) { c++; sig = (Math.imul(sig, 31) + i + 1) | 0; } }
+      shown += c;
+      const key = c + ':' + sig;
+      if (key === g.sig) continue;
+      g.sig = key; changed = true;
+      let k = 0;
+      for (const it of g.items) {
+        if (!(it.lo <= y && y <= it.hi)) continue;
+        for (const m of g.meshes) m.im.setMatrixAt(k, lampTmp.multiplyMatrices(it.base, m.local));
+        k++;
+      }
+      for (const m of g.meshes) { m.im.count = c; m.im.instanceMatrix.needsUpdate = true; }
+    }
+    lampsShown = shown;
+    if (changed) map.triggerRepaint();
+  }
+
   // Outside the opening preload, fetch newly needed building models lazily. During startup,
   // preloading bypasses the date filter so every historical model in the project area is loaded.
   // Models are prepared in two passes: first canonicalise materials and inspect all geometry,
@@ -5682,6 +5922,8 @@ async function start() {
     ensureRoadBridgeModels();
     updateBorderVisibility();
     ensureBorderModels();
+    updateLampVisibility();
+    ensureLamps();
     for (let i = activeTrains.length - 1; i >= 0; i--) {
       const route = activeTrains[i].route;
       if (year() < route.from || year() > route.to) removeActiveTrain(i);
@@ -5869,6 +6111,11 @@ async function start() {
     borderModelsOn = e.target.checked;
     updateBorderVisibility();
     ensureBorderModels();
+    map.triggerRepaint();
+  });
+  $('lampVis').addEventListener('change', e => {
+    lampsOn = e.target.checked;
+    ensureLamps();
     map.triggerRepaint();
   });
   $('trainTrafficVis').addEventListener('change', e => setTrainTrafficEnabled(e.target.checked));
@@ -7415,6 +7662,7 @@ async function start() {
         : 'No forest polygons loaded. ') +
       `${roadAreas.features.length} buffered road/rail polygons, ${roadCentres.features.length} road centrelines (${ROAD_LINES_FROM_AREAS ? 'traced from the polygons' : 'from roads.geojson'}). ` +
       (railwayCandidates.length ? `${railwayCandidates.length} railway mesh features (${railwayItems.length} loaded${railwayModelsPending ? `, ${railwayModelsPending} loading` : ''}${railwayFailures.length ? `, ${railwayFailures.length} failed` : ''}). ` : 'No railway mesh features in railway_models.geojson. ') +
+      (lampCandidates.length ? `${lampCandidates.length} road piece(s) lined with lamps (${lampTotal} lamps placed, ${lampsShown} in this year${lampState === 'loading' ? ', loading' : ''}${lampFailures.length ? `, ${lampFailures.length} failed` : ''}). ` : '') +
       (roadBridgeCandidates.length ? `${roadBridgeCandidates.length} road bridge meshes (${roadBridgeItems.length} loaded${roadBridgeModelsPending ? `, ${roadBridgeModelsPending} loading` : ''}${roadBridgeFailures.length ? `, ${roadBridgeFailures.length} failed` : ''}). ` : 'No road bridge mesh features in road_bridge_models.geojson. ') +
       `${trainRailSegments.length} rail route segments; ${movingTrainCount()} moving, ${dwellingTrainCount()} at a station and ${parkedTrainCount()} parked train(s). ` +
       (eventList.length ? `${eventList.length} events. ` : '') +
@@ -7450,7 +7698,7 @@ setInterval(() => {
   async function preloadAssets() {
     preloading = true;
     try {
-      const jobs = [ensureModels(), ensureRailwayModels(), ensureRoadBridgeModels(), ensureBorderModels(), preloadTrainModels()];
+      const jobs = [ensureModels(), ensureRailwayModels(), ensureRoadBridgeModels(), ensureBorderModels(), ensureLamps(), preloadTrainModels()];
       const pending = () => modelsPending + railwayModelsPending + roadBridgeModelsPending + borderModelsPending + trainModelsPending;
       const total = pending();
       if (!total) return;
@@ -7577,6 +7825,7 @@ setInterval(() => {
     get borderFeatureCount() { return borders.features.length; },
     get borderModelCandidates() { return borderCandidates.length; },
     get borderModelCount() { return borderItems.length; },
+    lampRoot, get lampsShown() { return lampsShown; }, get lampTotal() { return lampTotal; }, get lampFailures() { return lampFailures.slice(); },
     get borderModelsShown() { return borderModelsShown; },
     get borderModelsPending() { return borderModelsPending; },
     get borderModelsVisible() { return borderRoot.visible; },
