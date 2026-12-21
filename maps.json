@@ -12,11 +12,21 @@
       "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/os/6inchfirst/{z}/{x}/{y}.png",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 16,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 16
     },
     {
       "name": "OS 25 inch 1892-1914 (Scotland North)",
@@ -28,11 +38,21 @@
       "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/25_inch/scotland_2/{z}/{x}/{y}.png",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 17,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 17
     },
     {
       "name": "Roy Highlands - 1747-52",
@@ -44,11 +64,21 @@
       "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/roy/highlands/{z}/{x}/{y}.png",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 14,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 14
     },
     {
       "name": "OS One-Inch 3rd Edition - 1902-23",
@@ -60,11 +90,21 @@
       "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/1inch_3rd_col/{z}/{x}/{y}.png",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
     },
     {
       "name": "OS GSGS 3906 1940-43",
@@ -76,11 +116,21 @@
       "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/gsgs3906/{z}/{x}/{y}.png",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
     },
     {
       "name": "Ordnance Survey 'Provisional' edition (1:25,000), 1937-1961",
@@ -89,14 +139,104 @@
       "to_year": 1961,
       "maxzoom": 15,
       "attribution": "Map: National Library of Scotland",
-      "source_tiles": "https://api.maptiler.com/tiles/uk-osgb25k1937/{z}/{x}/{y}.jpg?key=wv0AU1AXH7akvUkNUgLx ",
+      "source_tiles": "https://api.maptiler.com/tiles/uk-osgb25k1937/{z}/{x}/{y}.jpg?key=wv0AU1AXH7akvUkNUgLx",
       "minzoom": 12,
       "bounds": [
-        -3.6,
-        56.55,
-        -3.55,
-        56.58
-      ]
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
+    },
+    {
+      "name": "Ordnance Survey 6 inch first, 1840-1860",
+      "tiles": "maps/ordnance-survey-6-inch-first-1840-1860/{z}/{x}/{y}.png",
+      "from_year": 1840,
+      "to_year": 1860,
+      "maxzoom": 15,
+      "attribution": "Map: National Library of Scotland",
+      "source_tiles": "https://mapseries-tilesets.s3.amazonaws.com/os/6inchfirst/{z}/{x}/{y}.png",
+      "minzoom": 12,
+      "bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
+    },
+    {
+      "name": "OSM Modern",
+      "tiles": "maps/osm-modern/{z}/{x}/{y}.png",
+      "from_year": 2000,
+      "to_year": 2026,
+      "maxzoom": 15,
+      "attribution": "OSM",
+      "source_tiles": "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+      "minzoom": 12,
+      "bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
+    },
+    {
+      "name": "Satellite",
+      "tiles": "maps/satellite/{z}/{x}/{y}.png",
+      "from_year": 2000,
+      "to_year": 2026,
+      "maxzoom": 15,
+      "attribution": "Satellite",
+      "source_tiles": "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+      "minzoom": 12,
+      "bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "source_minzoom": 12,
+      "source_maxzoom": 15,
+      "cached_bounds": [
+        -3.9,
+        56.45,
+        -3.43,
+        56.66
+      ],
+      "cached_minzoom": 12,
+      "cached_maxzoom": 15
     }
   ]
 }
+
+

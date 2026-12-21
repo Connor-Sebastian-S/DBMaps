@@ -43,6 +43,7 @@ const MIST_FPS = 4;                     // mist drifts slowly, it does not need 
 const MODEL_ANIM_FPS = 24;               // animated building models (windmill sails): smooth enough, and cheaper than a full frame rate
 const SMOKE_FPS = 12;                    // chimney smoke is subtle; a modest frame rate is sufficient
 const FOREST_FILES = ['forest4.geojson', 'forests.geojson'];   // first one that exists is used
+const FIELDS_FILE = 'fields.geojson';                              // historic fields live here; kind "fields" features in base.geojson are ignored
 
 // ---- textures from ./textures/ (every file is optional: anything missing falls back to the generated look)
 //   ground overlays:  grass_<season>.jpg | grass.jpg        open green areas
@@ -967,10 +968,11 @@ async function start() {
     getJson('road_bridge_models.geojson', { type: 'FeatureCollection', features: [] }),
     getJson('borders.geojson', { type: 'FeatureCollection', features: [] }),
     getJson('border_models.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson(FIELDS_FILE, null),
     loadBitmap(TEXTURE_DIR + WATER_FILE),
   ].map(Loader.track('data')));
   const roadImages = ROAD_TEXTURE_KINDS.map(kind => drawRoadPattern(kind, season0));   // drawn while the downloads are in flight
-  const [demMeta, baseRaw, masterRaw, mapsCfgRaw, forestsRaw, eventsCfgRaw, roadsRaw, roadAreasRaw, railwayModelsRaw, roadBridgeModelsRaw, bordersRaw, borderModelsRaw, waterBitmap] = await dataPromise;
+  const [demMeta, baseRaw, masterRaw, mapsCfgRaw, forestsRaw, eventsCfgRaw, roadsRaw, roadAreasRaw, railwayModelsRaw, roadBridgeModelsRaw, bordersRaw, borderModelsRaw, fieldsRaw, waterBitmap] = await dataPromise;
 
   const demTiles = demMeta ? [BASE + LOCAL_DEM] : [GLOBAL_DEM];
   const demMax = Math.min(demMeta ? demMeta.maxzoom : 15, TERRAIN_MAXZOOM);
@@ -1070,6 +1072,15 @@ async function start() {
   // `hard_surface_year` is the year the area changes from earthy ground to a muted
   // grey hard surface; when omitted, the area stays earthy for its whole date range.
   const base = asFc(baseRaw, overlapsArea);
+  // Fields come from fields.geojson only. Any kind "fields" left in base.geojson is dropped, and the field features are appended
+  // before the look ids (fld0, fld1, ...) are assigned below, so everything downstream (map layers, farm life) is unchanged.
+  const isFieldKind = f => String(f.properties?.kind || '').toLowerCase() === 'fields';
+  if (!fieldsRaw) console.warn(`${FIELDS_FILE} was not loaded: no fields will be drawn (check the filename and project root)`);
+  const fieldsFc = asFc(fieldsRaw, overlapsArea);
+  base.features = [
+    ...base.features.filter(f => !isFieldKind(f)),
+    ...fieldsFc.features.map(f => ({ ...f, properties: { ...(f.properties || {}), kind: 'fields' } })),
+  ];
   const fieldLookById = new Map();                     // _fid -> the look/rotation record from pickFieldLook (not stored on the GeoJSON)
   const fieldLookShown = new Map();                    // _fid -> look currently in the map's feature-state
   base.features = base.features.map((f, index) => {
@@ -2367,7 +2378,7 @@ async function start() {
     farmLifeDiagnostics.fields = fieldFeatures.length;
     if (!fieldFeatures.length) {
       farmLifeDiagnostics.status = 'no-fields'; farmLifeBuilt = true;
-      console.info('Farm life: no Polygon/MultiPolygon features with kind=fields were found in base.geojson.');
+      console.info('Farm life: no Polygon/MultiPolygon features with kind=fields were found in fields.geojson.');
       return;
     }
     statusEl.textContent = 'Adding historical farm animals, workers and machinery…';
