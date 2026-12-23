@@ -20,7 +20,7 @@
     for (const [section, items] of Object.entries(parts)) for (const [key, find] of Object.entries(items)) {
       const v = cfg[section]?.[key], el = find();
       if (!el || v === undefined) continue;
-      if (v === true) { el.classList.remove('curator-only'); el.querySelectorAll('.curator-only').forEach(e => e.classList.remove('curator-only')); }
+      if (v === true) { el.classList.remove('curator-only'); }
       else if (v === false || (v === 'curator' && !curator)) el.style.setProperty('display', 'none', 'important');
     }
     if (cfg.OPTIONS?.mapButtons === false) document.head.insertAdjacentHTML('beforeend', '<style>.maplibregl-ctrl-top-right,.maplibregl-ctrl-scale{display:none}</style>');
