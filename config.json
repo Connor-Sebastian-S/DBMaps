@@ -1,0 +1,152 @@
+{
+  "_help": "SHOW settings (PANELS, OPTIONS, TIMELINE): true = everyone, false = nobody, \"curator\" = curator mode only. In loadingMessages change the text on the right only. PERIODS gives the year each period ends. AREA_CENTRE is [longitude, latitude]; LOCATION.fallback is [latitude, longitude]. Times ending _MS are milliseconds.",
+  "TEXT": {
+    "pageTitle": "Dunkeld & Birnam through time",
+    "loadingTitle": "Dunkeld & Birnam through time",
+    "panelTitles": {
+      "historicalPhotographs": "Historical photographs",
+      "viewerControls": "Viewer controls",
+      "datesOfInterest": "Dates of Interest",
+      "accessibility": "Accessibility"
+    },
+    "loadingMessages": {
+      "Preparing terrain and textures…": "Preparing terrain and textures…",
+      "Tracing the old roads…": "Tracing the old roads…",
+      "Starting the map…": "Starting the map…",
+      "Planting trees…": "Planting trees…",
+      "Adding mist, boats, birds and farm life…": "Adding mist, boats, birds and farm life…",
+      "Loading 3D models…": "Loading 3D models…",
+      "Drawing the old roads…": "Drawing the old roads…",
+      "Weathering terrain…": "Weathering terrain…",
+      "Flowing water, fluttering birds, and spreading trees…": "Flowing water, fluttering birds, and spreading trees…",
+      "Building buildings…": "Building buildings…",
+      "Almost there…": "Almost there…"
+    }
+  },
+  "PANELS": {
+    "historicalPhotographs": false,
+    "viewerControls": false,
+    "datesOfInterest": false,
+    "accessibility": true
+  },
+  "OPTIONS": {
+    "buildings": "curator",
+    "season": true,
+    "seasonsTurn": "curator",
+    "mapOpacity": true,
+    "sound": true,
+    "largerText": true,
+    "highContrast": true,
+    "reduceMotion": true,
+    "subtitles": true,
+    "showWhereIAm": true,
+    "mapButtons": true,
+    "uncertainDates": "curator",
+    "mistHeight": "curator",
+    "nightMode": "curator",
+    "smoke": "curator",
+    "trees": "curator",
+    "roadSurfaces": "curator",
+    "urbanGround": "curator",
+    "walls": "curator",
+    "streetLamps": "curator",
+    "railway": "curator",
+    "roadBridges": "curator",
+    "trains": "curator",
+    "roadTraffic": "curator",
+    "roofSnow": "curator",
+    "waterBanks": "curator",
+    "flowingWater": "curator",
+    "mist": "curator",
+    "groundTextures": "curator",
+    "boats": "curator",
+    "birds": "curator",
+    "quality": "curator"
+  },
+  "TIMELINE": {
+    "show": true,
+    "playButton": true,
+    "speed": true,
+    "seasonsEachYear": "curator",
+    "periodName": true,
+    "centuryMarks": true,
+    "slider": true,
+    "firstYear": 1200,
+    "openingYear": null
+  },
+  "PERIODS": {
+    "Medieval": 1500,
+    "Early modern": 1750,
+    "Georgian": 1837,
+    "Victorian": 1901,
+    "Wars and Edwardian": 1946,
+    "Postwar": 2000,
+    "Today": 9999
+  },
+  "START": {
+    "season": "summer",
+    "mapOpacity": 0,
+    "timelineSpeed": 1000,
+    "seasonsEachYear": false,
+    "ticked": {
+      "buildings": true,
+      "smoke": true,
+      "trees": true,
+      "roadSurfaces": true,
+      "walls": true,
+      "streetLamps": true,
+      "railway": true,
+      "roadBridges": true,
+      "trains": true,
+      "roadTraffic": true,
+      "roofSnow": true,
+      "waterBanks": true,
+      "flowingWater": true,
+      "mist": true,
+      "groundTextures": true,
+      "boats": true,
+      "birds": true,
+      "nightMode": false,
+      "uncertainDates": false,
+      "urbanGround": false,
+      "seasonsTurn": false
+    }
+  },
+  "LOCATION": {
+    "source": "fixed",
+    "fallback": [
+      56.565759,
+      -3.587318
+    ],
+    "label": "You're here"
+  },
+  "RELOAD_HOUR": 4,
+  "AREA_CENTRE": [
+    -3.5806115,
+    56.562696
+  ],
+  "AREA_HALF_M": [
+    1900,
+    1000
+  ],
+  "DEFAULT_PITCH": 50,
+  "DEFAULT_BEARING": 0,
+  "MAX_PITCH": 75,
+  "IDLE_MS": 60000,
+  "IDLE_RESETS_YEAR": true,
+  "ATTRACT_ENABLED": false,
+  "ATTRACT_DWELL_MS": 6000,
+  "IDLE_PLAYS_TIMELINE": true,
+  "IDLE_PLAY_SEASONS": false,
+  "IDLE_PLAY_STEP_MS": 2000,
+  "SEASON_DRIFT_AFTER_MS": 20000,
+  "SEASON_DRIFT_DWELL_MS": 30000,
+  "SEASON_DRIFT_BLEND_MS": 8000,
+  "BORDER_TREE_DENSITY": 12,
+  "BORDER_TREE_HEIGHT": 8,
+  "FLOW_REVERSE": false,
+  "FLOW_SPEED": 3.0,
+  "BOAT_MODERN_FROM": 1950,
+  "KAYAK_FROM": 1960,
+  "BIRD_SCALE": 2.5
+}

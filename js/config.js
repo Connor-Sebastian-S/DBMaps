@@ -15,5 +15,7 @@ document.documentElement.dataset.mode = window.VIEWER_MODE;
   }
   const eras = [[1500, 'Medieval'], [1750, 'Early modern'], [1837, 'Georgian'], [1901, 'Victorian'], [1946, 'Wars and Edwardian'], [2000, 'Postwar'], [9999, 'Today']];
   const yr = document.getElementById('year'), era = document.getElementById('era');
-  const setEra = () => { const y = parseInt(yr.textContent, 10); era.textContent = isNaN(y) ? '' : eras.find(e => y < e[0])[1]; };
+  const setEra = () => { const y = parseInt(yr.textContent, 10); era.textContent = isNaN(y) ? '' : (window.ERAS || eras).find(e => y < e[0])[1]; };
   new MutationObserver(setEra).observe(yr, { childList: true, characterData: true, subtree: true }); setEra(); })();
+// Everyday settings live in config.json; anything missing there uses the built-in default.
+window.CONFIG_READY = fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(e => { window.CONFIG_ERROR = e.message; console.warn('config.json:', e.message); return {}; });
