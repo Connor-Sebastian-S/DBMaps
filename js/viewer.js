@@ -7,6 +7,7 @@ import { areaBounds, padBounds, padBoundsM, buildBankLines, dateConfidence, conf
          geomBBox, bboxesOverlap, clipGeometryToBox, mulberry32 } from './viewer_utils.js';
 import * as FR from './farm-rules.js';
 import { buildRigLines } from './rig.js';
+import { createPeople } from './people.js';
 import { FIELD_CROPS, FIELD_SEASONS, FIELD_DIRECTIONS, FIELD_ERA_CUT, fieldEraAt, fieldCropAt, fieldLooksOf, fieldRuleCropsOf, pickFieldLook, fieldKeysOf, fieldBaseColour, createFieldTextureManager } from './fields.js';
 
 import { AREA_CENTRE, CURRENT_YEAR, CURATOR, TOUR_MODE, DEFAULT_YEAR, DEFAULT_PITCH, DEFAULT_BEARING, MAX_PITCH, IDLE_MS, IDLE_RESETS_YEAR, ATTRACT_ENABLED, ATTRACT_DWELL_MS, IDLE_PLAYS_TIMELINE, IDLE_PLAY_SEASONS, IDLE_PLAY_STEP_MS, SEASON_DRIFT_AFTER_MS, SEASON_DRIFT_DWELL_MS, SEASON_DRIFT_BLEND_MS, SEASON_PLAY_BLEND_MAX_MS, EXAGGERATION, MODERN_FROM, FOREST_UNDATED_FROM, CLEAR_TREES_FOR_BUILDINGS, BUILDING_TREE_MARGIN_M, BORDER_TREE_DENSITY, BORDER_TREE_HEIGHT, BORDER_TREE_SPREAD_M, TERRAIN_MAXZOOM, FLOW_REVERSE, FLOW_SPEED, MIST_FPS, MODEL_ANIM_FPS, SMOKE_FPS, FOREST_FILES, FIELDS_FILE, TEXTURE_DIR, GROUND_FILES, TEXTURE_PIXEL_RATIO, TEXTURE_OPACITY, WATER_FILE, WATER_TEXTURE_METRES, WATER_RIPPLE_CONTRAST, BOAT_MODERN_FROM, KAYAK_FROM, BIRD_SCALE, TIERS, QUALITY, TIER, AREA, DEM_BOUNDS, BASE, absUrl, LOCAL_DEM, GLOBAL_DEM, $, statusEl, tick, esc, treeBoxTicked, toYear, rgb, mixHex, getJson, getJsonFirst } from './settings.js';
@@ -1685,6 +1686,15 @@ async function start() {
   const trafficGroup = new THREE.Group();
   trafficGroup.name = 'road-traffic'; trafficGroup.visible = false;
   localScene.add(trafficGroup);
+  const people = createPeople({ scene: localScene, map, mPerPx, sample: (e, s) => sampleEdge(e, s), live: (e, y) => edgeLive(e, y),
+    toLocal: (lng, lat) => frame.toLocal(Number(lng), Number(lat)), enabled: () => $('peopleVis')?.checked, onShown: () => syncAnim(),
+    getGraph: () => !hf ? null : (trafficGraph ||= buildTrafficGraph()),
+    getPaths: () => roadCentres.features.filter(f => ['path', 'trail'].includes(String(f.properties?.kind).toLowerCase()) || String(f.properties?.cls).toLowerCase() === 'path'),
+    ground: (x, y, yr, edge, s) => {
+      const deck = deckBlendAt(x, y, yr);
+      if (!deck && edge.bridge && edge.z0 !== undefined) return edge.z0 + (edge.z1 - edge.z0) * (s / edge.len);
+      const t = heightAt(x, y); return deck ? t + (deck.z - t) * deck.w : t;
+    } });
   const trafficShown = () => roadTrafficOn && trafficVehicleCount > 0 && map.getZoom() >= TRAFFIC_MIN_ZOOM;
 
   // Vehicles are merged boxes/cylinders in a +X forward, +Y left, +Z up frame, with vertex colours; white parts take the
@@ -2361,6 +2371,7 @@ async function start() {
       if (tourPinGroup.visible) updateTourPins(zoom);
       if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
       trafficGroup.visible = roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM && trafficVehicleCount > 0;
+      people.update(performance.now() / 1000, zoom, year());
       smokeGroup.visible = smokeOn && buildingModelsVisible && activeSmokeEmitters > 0 && zoom >= TIER.modelMinZoom;
       if (smokeGroup.visible && smokeMaterial) smokeMaterial.uniforms.uSizeScale.value = 1 / Math.max(0.05, mPerPx(zoom));
       const smokeSizeScale = 1 / Math.max(0.05, mPerPx(zoom));
@@ -2832,7 +2843,7 @@ async function start() {
   const farmLifeShown = () => farmLifeOn && farmLifeActiveCount > 0 && map.getZoom() >= FARM_LIFE_MIN_ZOOM;
   function wantedFps() {
     if (document.hidden) return 0;
-    if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown()) return Math.min(animTarget, idleCap);
+    if (waterShown() || lifeShown() || trainsShown() || trafficShown() || farmLifeShown() || people.shown()) return Math.min(animTarget, idleCap);
     // Slow mechanical motion (windmill sails at a few rpm) reads smoothly below the full frame rate.
     if (animatedModelsShown()) return Math.min(animTarget, MODEL_ANIM_FPS, idleCap);
     if (smokeShown()) return Math.min(animTarget, SMOKE_FPS, idleCap);
@@ -5156,6 +5167,7 @@ async function start() {
   $('treeVis').addEventListener('change', e => { treesOn = e.target.checked; map.triggerRepaint(); });
   $('waterVis').addEventListener('change', e => { waterOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
   $('boatVis').addEventListener('change', e => { boatsOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
+  $('peopleVis')?.addEventListener('change', () => { syncAnim(); map.triggerRepaint(); });
   $('birdVis').addEventListener('change', e => { birdsOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
   $('mistVis').addEventListener('change', e => { mistOn = e.target.checked; syncAnim(); map.triggerRepaint(); });
   $('roadAreasVis').addEventListener('change', () => {

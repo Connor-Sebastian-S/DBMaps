@@ -62,7 +62,7 @@
   if (window.VIEWER_MODE !== 'curator') $('shareTools').remove();
   const head = box.firstElementChild, content = box.lastElementChild, say = t => $('extraMsg').textContent = t;
   head.onclick = () => { content.hidden = !content.hidden; head.setAttribute('aria-expanded', !content.hidden); };
-  const moving = ['birdVis', 'boatVis', 'trainTrafficVis', 'roadTrafficVis', 'smokeVis', 'waterVis', 'mistVis', 'seasonDrift'];
+  const moving = ['birdVis', 'peopleVis', 'boatVis', 'trainTrafficVis', 'roadTrafficVis', 'smokeVis', 'waterVis', 'mistVis', 'seasonDrift'];
   let was = null, prefs = {};
   try { prefs = JSON.parse(localStorage.getItem('a11y')) || {}; } catch (_) {}
   prefs.motion ??= matchMedia('(prefers-reduced-motion: reduce)').matches;
