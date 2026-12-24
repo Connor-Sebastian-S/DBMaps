@@ -18,4 +18,4 @@ document.documentElement.dataset.mode = window.VIEWER_MODE;
   const setEra = () => { const y = parseInt(yr.textContent, 10); era.textContent = isNaN(y) ? '' : (window.ERAS || eras).find(e => y < e[0])[1]; };
   new MutationObserver(setEra).observe(yr, { childList: true, characterData: true, subtree: true }); setEra(); })();
 // Everyday settings live in config.json; anything missing there uses the built-in default.
-window.CONFIG_READY = fetch('config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(e => { window.CONFIG_ERROR = e.message; console.warn('config.json:', e.message); return {}; });
+window.CONFIG_READY = fetch('data/config.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(e => { window.CONFIG_ERROR = e.message; console.warn('config.json:', e.message); return {}; });

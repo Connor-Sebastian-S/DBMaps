@@ -21,17 +21,17 @@ async function start() {
   const groundImagesPromise = Promise.all(Object.keys(GROUND_FILES).map(kind => groundImage(kind, season0)));
   const dataPromise = Promise.all([
     getJson('tiles/meta.json', null),
-    getJson('base.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('buildings_master.geojson', null).then(m => m || getJson('buildings.geojson', null)),
-    getJson('maps.json', { maps: [] }),
+    getJson('data/base.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/buildings_master.geojson', null).then(m => m || getJson('data/buildings.geojson', null)),
+    getJson('data/maps.json', { maps: [] }),
     getJsonFirst(FOREST_FILES, null),
-    getJson('events.json', { events: [] }),
-    getJson('roads.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('roads_areas.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('railway_models.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('road_bridge_models.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('borders.geojson', { type: 'FeatureCollection', features: [] }),
-    getJson('border_models.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/events.json', { events: [] }),
+    getJson('data/roads.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/roads_areas.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/railway_models.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/road_bridge_models.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/borders.geojson', { type: 'FeatureCollection', features: [] }),
+    getJson('data/border_models.geojson', { type: 'FeatureCollection', features: [] }),
     getJson(FIELDS_FILE, null),
     loadBitmap(TEXTURE_DIR + WATER_FILE),
   ].map(Loader.track('data')));
@@ -5857,11 +5857,13 @@ async function start() {
       jump.type = 'button';
       jump.className = 'ev-jump';
       jump.textContent = `${eventDateLabel(e)} — ${e.title}`;
-      jump.title = `Go to ${e.from_year} on the timeline`;
+      const place = e.lon != null && e.lat != null && inBounds([e.lon, e.lat], AREA);
+      jump.title = place ? `See this place in ${e.from_year}` : `Go to ${e.from_year} on the timeline`;
       jump.addEventListener('click', () => {
         const targetYear = Math.max(Number(slider.min), Math.min(Number(slider.max), Math.floor(e.fromDate)));
         slider.value = String(targetYear);
         onYearChange(false);
+        if (place) map.flyTo({ center: [e.lon, e.lat], zoom: e.zoom ?? 16.5, pitch: 55, duration: 2500 });
       });
       d.append(jump);
       if (e.to_year != null && Number(e.to_year) !== Number(e.from_year)) {
@@ -5884,12 +5886,6 @@ async function start() {
         img.src = e.image; img.alt = e.image_caption || e.title; img.loading = 'lazy';
         img.onerror = () => img.remove(); d.append(img);
         if (e.image_caption) { const c = document.createElement('small'); c.textContent = e.image_caption; d.append(c); }
-      }
-      if (e.lon != null && e.lat != null && inBounds([e.lon, e.lat], AREA)) {
-        const b = document.createElement('button');
-        b.type = 'button'; b.textContent = 'Show on map';
-        b.onclick = () => map.flyTo({ center: [e.lon, e.lat], zoom: e.zoom ?? 16.5, pitch: 55, duration: 2500 });
-        d.append(b);
       }
       evContent.append(d);
     });

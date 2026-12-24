@@ -43,8 +43,8 @@ const FLOW_SPEED = CFG.FLOW_SPEED ?? 3.0;                 // multiplier on the f
 const MIST_FPS = 4;                     // mist drifts slowly, it does not need more
 const MODEL_ANIM_FPS = 24;               // animated building models (windmill sails): smooth enough, and cheaper than a full frame rate
 const SMOKE_FPS = 12;                    // chimney smoke is subtle; a modest frame rate is sufficient
-const FOREST_FILES = ['forest4.geojson', 'forests.geojson'];   // first one that exists is used
-const FIELDS_FILE = 'fields.geojson';                              // historic fields live here; kind "fields" features in base.geojson are ignored
+const FOREST_FILES = ['data/forest4.geojson', 'data/forests.geojson'];   // first one that exists is used
+const FIELDS_FILE = 'data/fields.geojson';                              // historic fields live here; kind "fields" features in base.geojson are ignored
 
 // ---- textures from ./textures/ (every file is optional: anything missing falls back to the generated look)
 //   ground overlays:  grass_<season>.jpg | grass.jpg        open green areas

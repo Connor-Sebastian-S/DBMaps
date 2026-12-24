@@ -4,6 +4,8 @@ utility/
 lidar/
 New Folder/
 refs/
+bak/
+tools/
 
 # Python temporary files
 __pycache__/
@@ -12,6 +14,7 @@ __pycache__/
 venv/
 .env
 .env.*
+.vscode/
 
 # Node dependencies
 node_modules/
