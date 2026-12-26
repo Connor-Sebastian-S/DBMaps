@@ -641,9 +641,22 @@ export function packTreeChunk(t, loc, ids, kind) {
 //   trunk:  radius 1 at z=0 tapering to 0.6 at z=1
 //   crown:  broadleaf: unit icosahedron + 3 small octahedra;   conifer: 3 stacked cones spanning z 0..1
 // All faces wind counter-clockwise seen from outside, in a right-handed east/north/up frame.
+// Farthest level: two crossed flat shapes per tree, seen from both sides, with no trunk.
+function treeCards() {
+  const make = outline => {
+    const position = [], normal = [], part = [];
+    for (const [ux, uy] of [[1, 0], [0, 1]]) for (let i = 1; i < outline.length - 1; i++)
+      for (const tri of [[0, i, i + 1], [0, i + 1, i]]) for (const k of tri) {
+        const [r, z] = outline[k]; position.push(ux * r, uy * r, z); normal.push(ux * .35, uy * .35, .87); part.push(1);
+      }
+    return { position: new Float32Array(position), normal: new Float32Array(normal), part: new Float32Array(part) };
+  };
+  return { broadleaf: make([[-1, 0], [0, -1], [1, 0], [0, 1]]), conifer: make([[-1, 0], [1, 0], [0, 1]]), lod: 3 };
+}
 export function buildTreeMeshes(lod = 0) {
   // LOD 0 = original close-up geometry; LOD 1 = medium; LOD 2 = distant.
   // Instance attributes and per-tree placement remain identical across levels.
+  if (lod === 3) return treeCards();
   const level = Math.max(0, Math.min(2, Math.round(Number(lod) || 0)));
   const trunkSides = [5, 4, 3][level];
 

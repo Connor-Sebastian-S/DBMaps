@@ -8,9 +8,10 @@ import { areaBounds, padBounds, padBoundsM, buildBankLines, dateConfidence, conf
 import * as FR from './farm-rules.js';
 import { buildRigLines } from './rig.js';
 import { createPeople } from './people.js';
+import * as LOD from './lod.js';
 import { FIELD_CROPS, FIELD_SEASONS, FIELD_DIRECTIONS, FIELD_ERA_CUT, fieldEraAt, fieldCropAt, fieldLooksOf, fieldRuleCropsOf, pickFieldLook, fieldKeysOf, fieldBaseColour, createFieldTextureManager } from './fields.js';
 
-import { AREA_CENTRE, CURRENT_YEAR, CURATOR, TOUR_MODE, DEFAULT_YEAR, DEFAULT_PITCH, DEFAULT_BEARING, MAX_PITCH, IDLE_MS, IDLE_RESETS_YEAR, ATTRACT_ENABLED, ATTRACT_DWELL_MS, IDLE_PLAYS_TIMELINE, IDLE_PLAY_SEASONS, IDLE_PLAY_STEP_MS, SEASON_DRIFT_AFTER_MS, SEASON_DRIFT_DWELL_MS, SEASON_DRIFT_BLEND_MS, SEASON_PLAY_BLEND_MAX_MS, EXAGGERATION, MODERN_FROM, FOREST_UNDATED_FROM, CLEAR_TREES_FOR_BUILDINGS, BUILDING_TREE_MARGIN_M, BORDER_TREE_DENSITY, BORDER_TREE_HEIGHT, BORDER_TREE_SPREAD_M, TERRAIN_MAXZOOM, FLOW_REVERSE, FLOW_SPEED, MIST_FPS, MODEL_ANIM_FPS, SMOKE_FPS, FOREST_FILES, FIELDS_FILE, TEXTURE_DIR, GROUND_FILES, TEXTURE_PIXEL_RATIO, TEXTURE_OPACITY, WATER_FILE, WATER_TEXTURE_METRES, WATER_RIPPLE_CONTRAST, BOAT_MODERN_FROM, KAYAK_FROM, BIRD_SCALE, TIERS, QUALITY, TIER, AREA, DEM_BOUNDS, BASE, absUrl, LOCAL_DEM, GLOBAL_DEM, $, statusEl, tick, esc, treeBoxTicked, toYear, rgb, mixHex, getJson, getJsonFirst } from './settings.js';
+import { AREA_CENTRE, CURRENT_YEAR, CURATOR, TOUR_MODE, DEFAULT_YEAR, DEFAULT_PITCH, DEFAULT_BEARING, MAX_PITCH, IDLE_MS, IDLE_RESETS_YEAR, ATTRACT_ENABLED, ATTRACT_DWELL_MS, IDLE_PLAYS_TIMELINE, IDLE_PLAY_SEASONS, IDLE_PLAY_STEP_MS, SEASON_DRIFT_AFTER_MS, SEASON_DRIFT_DWELL_MS, SEASON_DRIFT_BLEND_MS, SEASON_PLAY_BLEND_MAX_MS, EXAGGERATION, MODERN_FROM, FOREST_UNDATED_FROM, CLEAR_TREES_FOR_BUILDINGS, BUILDING_TREE_MARGIN_M, BORDER_TREE_DENSITY, BORDER_TREE_HEIGHT, BORDER_TREE_SPREAD_M, TERRAIN_MAXZOOM, FLOW_REVERSE, FLOW_SPEED, MIST_FPS, MODEL_ANIM_FPS, SMOKE_FPS, FOREST_FILES, FIELDS_FILE, TEXTURE_DIR, GROUND_FILES, TEXTURE_PIXEL_RATIO, TEXTURE_OPACITY, WATER_FILE, WATER_TEXTURE_METRES, WATER_RIPPLE_CONTRAST, BOAT_MODERN_FROM, KAYAK_FROM, BIRD_SCALE, TIERS, QUALITY, TIER, AREA, DEM_BOUNDS, BASE, absUrl, LOCAL_DEM, GLOBAL_DEM, $, statusEl, tick, esc, treeBoxTicked, toYear, rgb, mixHex, getJson, getJsonFirst, START_CENTRE, START_ZOOM } from './settings.js';
 import { TREE_PALETTES, WATER_SEASONS, resolveSeason, FOREST_FLOOR, forestFloorColour, FOG_DAY, FOG_WIDTH_M, VIEW_PAD_M, DRAW_AREA, DRAW_RATIO, CAMERA_PAD_M, CAMERA_BOX, SUN_AZIMUTH_DEG, fogColour, GREEN_TINT, NO_GRASS_TEXTURE, greenColourFromTint, greenColour, fadeInFrom14, drawPattern, textureLog, loadBitmap, groundImage, ROAD_TEXTURE_KINDS, ensureGroundTextures, prewarmSeasonalTextures, textureSummary } from './ground.js';
 import { Uni, leafBroad, leafBroadTarget, leafConif, leafConifTarget, trunkRGB, waterColour, waterColourTarget, waterHi, waterHiTarget, waterLo, waterLoTarget, waterStrength, waterStrengthTarget, TREE_VERT, TREE_FRAG, WATER_VERT, WATER_FRAG, MIST_VERT, MIST_FRAG, SMOKE_VERT, SMOKE_FRAG, BIRD_VERT, BIRD_FRAG, drawRoadPattern, makeNoiseTexture, makeSmokeTexture, triangulate } from './shaders.js';
 import { ROAD_LINES_FROM_AREAS, deriveRoadCentrelines, LAMP_MODEL_DIR, LAMP_ASSET_REVISION, LAMP_MIN_ZOOM, LAMP_KERB_OFFSET, LAMP_END_MARGIN, LAMP_DEDUPE_M, LAMP_ERAS, LAMP_SPACING_M, LAMP_TYPES, LAMP_FALLBACK_HALFWIDTH, parseLampSides, polyHalfWidthM } from './roads.js';
@@ -985,9 +986,9 @@ async function start() {
   // All tree LODs are built once from the same per-tree instance attributes. Only one level is
   // visible at a time, so switching detail has no tree-placement, terrain or date recomputation.
   // Thresholds are relative to the selected quality tier's original tree visibility threshold.
-  const treeLodGroups = [0, 1, 2].map((lod, i) => {
+  const treeLodGroups = [0, 1, 2, 3].map((lod, i) => {
     const group = new THREE.Group();
-    group.name = ['trees-far-lod', 'trees-medium-lod', 'trees-near-lod'][i];
+    group.name = ['trees-far-lod', 'trees-medium-lod', 'trees-near-lod', 'trees-card-lod'][i];
     group.visible = false;
     treeGroup.add(group);
     return group;
@@ -995,27 +996,18 @@ async function start() {
   const TREE_LOD_MID_ZOOM = TIER.treeMinZoom + 0.75;
   const TREE_LOD_NEAR_ZOOM = TIER.treeMinZoom + 1.75;
   const TREE_LOD_HYSTERESIS = 0.12;
-  let activeTreeLod = -1;
+  let activeTreeLod = -1, borderLod = null;
 
-  function updateTreeLod(zoom) {
-    let next;
-    if (activeTreeLod === 0) {
-      next = zoom >= TREE_LOD_NEAR_ZOOM + TREE_LOD_HYSTERESIS ? 2
-        : zoom >= TREE_LOD_MID_ZOOM + TREE_LOD_HYSTERESIS ? 1 : 0;
-    } else if (activeTreeLod === 1) {
-      next = zoom < TREE_LOD_MID_ZOOM - TREE_LOD_HYSTERESIS ? 0
-        : zoom >= TREE_LOD_NEAR_ZOOM + TREE_LOD_HYSTERESIS ? 2 : 1;
-    } else if (activeTreeLod === 2) {
-      next = zoom < TREE_LOD_MID_ZOOM - TREE_LOD_HYSTERESIS ? 0
-        : zoom < TREE_LOD_NEAR_ZOOM - TREE_LOD_HYSTERESIS ? 1 : 2;
-    } else {
-      next = zoom >= TREE_LOD_NEAR_ZOOM ? 2 : zoom >= TREE_LOD_MID_ZOOM ? 1 : 0;
-    }
-    if (next === activeTreeLod) return;
-    if (activeTreeLod >= 0) treeLodGroups[activeTreeLod].visible = false;
-    treeLodGroups[next].visible = true;
-    activeTreeLod = next;
-    stats.treeLod = ['far', 'medium', 'near'][next];
+  // Recent camera movement. A repaint shortly after it stops restores the full detail.
+  let lastMove = -1e9, settleTimer = 0;
+  const cameraMoving = () => performance.now() - lastMove < 180;
+  map.on('move', () => { lastMove = performance.now(); clearTimeout(settleTimer); settleTimer = setTimeout(() => map.triggerRepaint(), 220); });
+  function updateTreeLod() {
+    if (!frame || !treeLodGroups[3].children.length) return;
+    for (const g of treeLodGroups) g.visible = true;
+    activeTreeLod = 0;
+    const px = LOD.viewer(map, frame, mPerPx, QUALITY);
+    LOD.updateTrees(treeLodGroups, cameraMoving() ? (x, y, r) => px(x, y, r) * .52 : px, stats);   // one level simpler while moving
   }
 
   const modelRoot = new THREE.Group();                // all GLB buildings: one draw pass with the rest of the 3D content
@@ -2355,7 +2347,11 @@ async function start() {
       centreElev = map.transform.elevation || 0;
       const zoom = map.getZoom();
       treeGroup.visible = treesOn && zoom >= TIER.treeMinZoom;
-      if (treeGroup.visible) updateTreeLod(zoom);
+      if (treeGroup.visible) updateTreeLod();
+      if (frame && hf && borderRoot.visible) {
+        borderLod ||= LOD.createBorderLod({ parent: borderRoot, lines: borders.features, items: borderItems, candidates: borderCandidates, frame, heightAt });
+        borderLod(LOD.viewer(map, frame, mPerPx, QUALITY), year());
+      }
       waterGroup.visible = waterOn && zoom >= TIER.waterMinZoom;
       boatGroup.visible = boatsOn && zoom >= TIER.lifeMinZoom;
       birdGroup.visible = birdsOn && zoom >= TIER.lifeMinZoom;
@@ -2363,15 +2359,15 @@ async function start() {
       modelRoot.visible = buildingModelsVisible && modelsShown > 0 && zoom >= TIER.modelMinZoom;
       railwayRoot.visible = railwayModelsOn && railwayModelsShown > 0 && zoom >= RAILWAY_MODEL_MIN_ZOOM;
       roadBridgeRoot.visible = roadBridgeModelsOn && roadBridgeModelsShown > 0 && zoom >= ROAD_BRIDGE_MODEL_MIN_ZOOM;
-      borderRoot.visible = borderModelsOn && borderModelsShown > 0 && zoom >= BORDER_MODEL_MIN_ZOOM;
+      borderRoot.visible = borderModelsOn && zoom >= BORDER_MODEL_MIN_ZOOM;
       lampRoot.visible = lampsOn && lampsShown > 0 && (preloading || zoom >= LAMP_MIN_ZOOM);
       trainGroup.visible = trainTrafficOn && activeTrains.length > 0 && zoom >= TRAIN_MIN_ZOOM;
       farmLifeRoot.visible = farmLifeOn && farmLifeActiveCount > 0 && zoom >= FARM_LIFE_MIN_ZOOM;
       tourPinGroup.visible = tourPinGroup.children.length > 0;
       if (tourPinGroup.visible) updateTourPins(zoom);
-      if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM) updateTraffic(performance.now() / 1000);
+      if (roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM && !cameraMoving()) updateTraffic(performance.now() / 1000);
       trafficGroup.visible = roadTrafficOn && zoom >= TRAFFIC_MIN_ZOOM && trafficVehicleCount > 0;
-      people.update(performance.now() / 1000, zoom, year());
+      if (!cameraMoving()) people.update(performance.now() / 1000, zoom, year());
       smokeGroup.visible = smokeOn && buildingModelsVisible && activeSmokeEmitters > 0 && zoom >= TIER.modelMinZoom;
       if (smokeGroup.visible && smokeMaterial) smokeMaterial.uniforms.uSizeScale.value = 1 / Math.max(0.05, mPerPx(zoom));
       const smokeSizeScale = 1 / Math.max(0.05, mPerPx(zoom));
@@ -2723,7 +2719,7 @@ async function start() {
         edgeFade: 0 });
       const loc = localiseTrees(trees, frame, heightAt);
 
-      const meshesByLod = [buildTreeMeshes(0), buildTreeMeshes(1), buildTreeMeshes(2)];
+      const meshesByLod = [buildTreeMeshes(0), buildTreeMeshes(1), buildTreeMeshes(2), buildTreeMeshes(3)];
       const sharedByLod = meshesByLod.map(meshes => [meshes.broadleaf, meshes.conifer].map(m => ({
         position: new THREE.BufferAttribute(m.position, 3),
         normal: new THREE.BufferAttribute(m.normal, 3),
@@ -2741,7 +2737,9 @@ async function start() {
       let logicalChunks = 0;
       for (const lists of cells.values()) for (const kind of [0, 1]) {
         if (!lists[kind].length) continue;
-        const pk = packTreeChunk(trees, loc, lists[kind], kind);
+        const ids = lists[kind], rnd = mulberry32(ids[0] + 7);
+        for (let i = ids.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [ids[i], ids[j]] = [ids[j], ids[i]]; }
+        const pk = packTreeChunk(trees, loc, ids, kind);
 
         // These per-instance BufferAttributes are deliberately shared by all three LOD geometries.
         // Three.js therefore uploads each tree's placement/date/colour data only once.
@@ -2757,14 +2755,14 @@ async function start() {
           Math.hypot(x1 - x0, y1 - y0c, z1 - z0) / 2 + 1
         );
 
-        for (let lod = 0; lod < 3; lod++) {
+        for (let lod = 0; lod < 4; lod++) {
           const g = new THREE.InstancedBufferGeometry();
           const shared = sharedByLod[lod][kind];
           g.setAttribute('position', shared.position);
           g.setAttribute('normal', shared.normal);
           g.setAttribute('aPart', shared.part);
           for (const [name, attr] of Object.entries(instanceAttributes)) g.setAttribute(name, attr);
-          g.instanceCount = pk.count;
+          g.instanceCount = lod === 3 ? Math.ceil(pk.count * .5) : pk.count;
           g.boundingSphere = bounds;
           treeLodGroups[lod].add(new THREE.Mesh(g, treeMaterials[kind]));
         }
@@ -3746,6 +3744,7 @@ async function start() {
         }
       });
       meshCount = meshIndex;
+      entries.splice(0, entries.length, ...LOD.mergeParts(entries));
       return { entries, meshCount, rootPosition, rootRotation, fallbackReason: null };
     })();
     modelTemplateCache.set(url, pending);
@@ -4462,7 +4461,7 @@ async function start() {
   function updateBorderVisibility(y = year()) {
     let shown = 0, changed = false;
     for (const item of borderItems) {
-      const visible = item.from <= y && y <= item.to;
+      const visible = !item.far && item.from <= y && y <= item.to;
       if (item.group.visible !== visible) { item.group.visible = visible; changed = true; }
       if (visible) shown++;
     }
@@ -4474,6 +4473,7 @@ async function start() {
     const y = year(), view = preloading ? DRAW_AREA : paddedView(), centre = map.getCenter();
     const wanted = borderCandidates.filter(f => {
       if (borderState.has(f)) return false;
+      if (frame && !LOD.wantsModel(LOD.viewer(map, frame, mPerPx, QUALITY), frame, f)) return false;   // fetched as you approach
       const p = f.properties || {}, anchor = borderAnchor(f);
       const from = p.from_year == null ? -99999 : Number(p.from_year), to = p.to_year == null ? 99999 : Number(p.to_year);
       // Preload every border model in the project area, regardless of its date range.
@@ -4877,6 +4877,17 @@ async function start() {
   // keep theirs, and a model's footprint is hidden once the camera is close enough for its GLB to be drawn
   // (and the GLB has loaded, so a missing or failed model still leaves its footprint).
   let footprintKey = '';
+  // Flat layers are cached as pictures draped on the terrain, and MapLibre can miss a filter change until
+  // you zoom. Throw that cache away, then again once the re-filtered tiles have had time to arrive.
+  let drapeTimers = [];
+  function refreshDrape() {
+    drapeTimers.forEach(clearTimeout);
+    drapeTimers = [60, 350, 1200].map(ms => setTimeout(() => {
+      const cache = map.terrain?.sourceCache || map.terrain?.tileManager;   // name differs between versions
+      cache?.freeRtt?.();
+      map.triggerRepaint();
+    }, ms));
+  }
   function syncBuildingFootprints(y = year()) {
     if (!map.getLayer('master-footprints')) return;
     const hide = map.getZoom() >= TIER.modelMinZoom ? modelIds : [];
@@ -4887,6 +4898,7 @@ async function start() {
     map.setFilter('master-footprints', hide.length
       ? ['all', ...dateFilter, ['!', ['in', ['get', 'id'], ['literal', hide]]]]
       : ['all', ...dateFilter], { validate: false });
+    refreshDrape();
   }
 
   // Each source is re-filtered only when the year crosses one of its own change points.
@@ -4923,6 +4935,7 @@ async function start() {
       SHADOW_LAYER_IDS.forEach(id => map.getLayer(id) && map.setFilter(id, ['all', ...buildingDateF(y)], { validate: false }));
       updateModelVisibility();
     }
+    if (force || Object.keys(s).some(k => s[k] !== slots[k])) refreshDrape();
     Object.assign(slots, s);
   }
 
@@ -6783,8 +6796,10 @@ setInterval(() => {
   async function preloadAssets() {
     preloading = true;
     try {
-      const jobs = [ensureModels(), ensureRailwayModels(), ensureRoadBridgeModels(), ensureBorderModels(), ensureLamps(), preloadTrainModels()];
-      const pending = () => modelsPending + railwayModelsPending + roadBridgeModelsPending + borderModelsPending + trainModelsPending;
+      // Buildings are not waited for: their simple extruded shapes stand in until the models arrive.
+      ensureModels().catch(err => console.warn('Building models:', err));
+      const jobs = [ensureRailwayModels(), ensureRoadBridgeModels(), ensureBorderModels(), ensureLamps(), preloadTrainModels()];
+      const pending = () => railwayModelsPending + roadBridgeModelsPending + borderModelsPending + trainModelsPending;
       const total = pending();
       if (!total) return;
       const poll = setInterval(() => Loader.set('models', 1 - pending() / total, `Loading 3D models… ${total - pending()} / ${total}`), 120);
@@ -6858,7 +6873,8 @@ setInterval(() => {
     try {
       map.getSource('rig')?.setData(buildRigFeatures());
       const cam = map.cameraForBounds([[W, S], [E, N]], { padding: 24 });
-      HOME = { center: AREA_CENTRE, zoom: cam.zoom, pitch: DEFAULT_PITCH, bearing: DEFAULT_BEARING };
+      const spot = START_CENTRE && inBounds(START_CENTRE, AREA) ? START_CENTRE : null;
+      HOME = { center: spot ?? AREA_CENTRE, zoom: spot ? START_ZOOM : cam.zoom, pitch: DEFAULT_PITCH, bearing: DEFAULT_BEARING };
       map.setMinZoom(Math.max(cam.zoom - 0.4, 8));
       map.jumpTo(HOME);
       map.addLayer(sceneLayer);                       // last in the stack: after the mask and the 3D map layers
