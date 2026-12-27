@@ -170,3 +170,33 @@
     apply(); openLink(); addEventListener('hashchange', openLink);
   }, 250);
 })();
+
+// ---- camera buttons (touch: drag to move, pinch to zoom, twist to turn, two fingers up or down to tilt)
+(() => {
+  const wait = setInterval(async () => {
+    if (document.getElementById('loader') || !window.__viewer) return;
+    clearInterval(wait);
+    if ((await window.CONFIG_READY).OPTIONS?.cameraControls === false) return;
+    const map = window.__viewer.map;
+    map.touchZoomRotate.enable(); map.touchZoomRotate.enableRotation(); map.touchPitch.enable();
+    const home = { center: map.getCenter(), zoom: map.getZoom(), pitch: map.getPitch(), bearing: map.getBearing() };
+    const bar = document.createElement('div');
+    bar.style.cssText = 'position:fixed;left:50%;bottom:calc(58px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);display:flex;gap:6px;padding:6px;background:#202b30e6;border-radius:12px;z-index:15;touch-action:none';
+    const move = o => map.easeTo({ ...o, duration: 220, easing: t => t }, { userCamera: true });
+    for (const [label, name, act] of [
+      ['↺', 'Turn left', () => move({ bearing: map.getBearing() - 12 })], ['↻', 'Turn right', () => move({ bearing: map.getBearing() + 12 })],
+      ['⤒', 'Tilt towards the horizon', () => move({ pitch: Math.min(map.getMaxPitch(), map.getPitch() + 7) })], ['⤓', 'Look down', () => move({ pitch: Math.max(0, map.getPitch() - 7) })],
+      ['−', 'Zoom out', () => move({ zoom: map.getZoom() - .35 })], ['+', 'Zoom in', () => move({ zoom: map.getZoom() + .35 })],
+      ['⌂', 'Start view', () => map.easeTo({ ...home, duration: 900 })]]) {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.title = name; b.setAttribute('aria-label', name);
+      b.style.cssText = 'width:52px;height:52px;font-size:26px;border:1px solid #8a7a4a;border-radius:8px;background:#2f3d43;color:#fff;cursor:pointer;touch-action:none';
+      let timer;
+      const stop = () => clearInterval(timer);
+      b.onpointerdown = () => { stop(); act(); if (label !== '⌂') timer = setInterval(act, 200); };   // hold to repeat
+      for (const ev of ['pointerup', 'pointerleave', 'pointercancel']) b.addEventListener(ev, stop);
+      b.onclick = e => { if (e.detail === 0) act(); };                                               // keyboard
+      bar.append(b);
+    }
+    document.body.append(bar);
+  }, 250);
+})();

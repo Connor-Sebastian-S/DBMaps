@@ -134,3 +134,143 @@ export function mergeParts(entries) {
   }
   return out;
 }
+
+// Buildings merged into one mesh per map tile and material. Every vertex carries its building's dates, so
+// the graphics card hides what doesn't exist in the chosen year and nothing is rebuilt while scrubbing.
+const TILE = 400, patched = new WeakSet();
+function datePatch(material, year) {
+  if (patched.has(material)) return;
+  patched.add(material);
+  const before = material.onBeforeCompile, key = material.customProgramCacheKey.bind(material);
+  material.onBeforeCompile = function (shader, renderer) {
+    before.call(this, shader, renderer);
+    shader.uniforms.uBakeYear = year;
+    shader.vertexShader = 'attribute vec2 bYears;\nuniform float uBakeYear;\n' + shader.vertexShader.replace(/\}\s*$/,
+      '  if (bYears.y > 0.5 && (uBakeYear < bYears.x || uBakeYear > bYears.y)) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);\n}');
+  };
+  material.customProgramCacheKey = () => key() + '|dated';
+  material.needsUpdate = true;
+}
+export function createTiles({ parent, baseMatrix, year, keep, prepare }) {
+  const group = new THREE.Group(); parent.add(group);
+  // Untextured materials that differ only in colour become one, with the colour stored on each vertex.
+  const shared = new Map();
+  function simplify(m) {
+    if (keep(m) || !m.isMeshStandardMaterial || m.map || m.normalMap || m.alphaMap || m.transparent ||
+        (m.emissive.getHex() && m.emissiveIntensity > 0)) return null;
+    const gloss = m.roughness < .5, k = `${gloss}|${m.side}|${m.flatShading}`;
+    if (!shared.has(k)) {
+      const s = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: gloss ? .25 : .9, metalness: 0, side: m.side, flatShading: m.flatShading });
+      prepare(s); shared.set(k, s);
+    }
+    return shared.get(k);
+  }
+  const build = items => {
+    for (const m of group.children) m.geometry.dispose();
+    group.clear();
+    const buckets = new Map(), batches = new Set();
+    for (const item of items) {
+      if (!item.instances.length) continue;
+      const base = baseMatrix(item), tile = `${Math.floor(item.e / TILE)},${Math.floor(item.n / TILE)}`;
+      for (const ref of item.instances) {
+        batches.add(ref.batch);
+        const own = ref.batch.material, plain = simplify(own);
+        const k = tile + '|' + (plain ? plain.uuid : ref.batch.userData.sharedKey);
+        const b = buckets.get(k) || buckets.set(k, { material: plain || own, plain: !!plain, parts: [] }).get(k);
+        let source = ref.geometry;
+        if (plain) {                                   // same three attributes for every part
+          const n = source.attributes.position.count, old = source.attributes.color, colour = new Float32Array(n * 3);
+          for (let v = 0; v < n; v++) {
+            colour[v * 3] = own.color.r * (own.vertexColors && old ? old.getX(v) : 1);
+            colour[v * 3 + 1] = own.color.g * (own.vertexColors && old ? old.getY(v) : 1);
+            colour[v * 3 + 2] = own.color.b * (own.vertexColors && old ? old.getZ(v) : 1);
+          }
+          source = new THREE.BufferGeometry();
+          source.setAttribute('position', ref.geometry.attributes.position);
+          source.setAttribute('color', new THREE.BufferAttribute(colour, 3));
+          source.setIndex(ref.geometry.index);
+          if (ref.geometry.attributes.normal) source.setAttribute('normal', ref.geometry.attributes.normal);
+          else source.computeVertexNormals();          // some models come without them
+        }
+        b.parts.push({ item, source, matrix: base.clone().multiply(ref.meshMatrix), from: item.from, to: item.to });
+      }
+    }
+    for (const { material, parts } of buckets.values()) {
+      const verts = parts.reduce((n, p) => n + p.source.attributes.position.count, 0);
+      const count = parts.reduce((n, p) => n + p.source.index.count, 0);
+      const index = new Uint32Array(count), years = new Float32Array(verts * 2), data = {};
+      for (const [name, a] of Object.entries(parts[0].source.attributes)) data[name] = { a, array: new a.array.constructor(verts * a.itemSize) };
+      let v = 0, i = 0;
+      const ranges = [];
+      for (const p of parts) {
+        ranges.push([i, i + p.source.index.count, p.item]);
+        const g = p.source.clone().applyMatrix4(p.matrix), n = g.attributes.position.count, src = g.index.array;
+        const flip = p.matrix.determinant() < 0;
+        for (let t = 0; t < src.length; t += 3) { index[i++] = src[t] + v; index[i++] = src[t + (flip ? 2 : 1)] + v; index[i++] = src[t + (flip ? 1 : 2)] + v; }
+        for (const [name, d] of Object.entries(data)) d.array.set(g.attributes[name].array, v * d.a.itemSize);
+        for (let k = v; k < v + n; k++) { years[k * 2] = p.from; years[k * 2 + 1] = p.to; }
+        v += n; g.dispose();
+      }
+      const geometry = new THREE.BufferGeometry();
+      for (const [name, d] of Object.entries(data)) geometry.setAttribute(name, new THREE.BufferAttribute(d.array, d.a.itemSize, d.a.normalized));
+      geometry.setAttribute('bYears', new THREE.BufferAttribute(years, 2));
+      geometry.setIndex(new THREE.BufferAttribute(index, 1));
+      geometry.computeBoundingSphere();
+      datePatch(material, year);
+      const mesh = new THREE.Mesh(geometry, material); mesh.userData.ranges = ranges; group.add(mesh);
+    }
+    for (const batch of batches) batch.visible = false;      // kept, hidden, so buildings can still be clicked
+    return { batches: batches.size, meshes: group.children.length };
+  };
+  build.group = group;
+  return build;
+}
+
+// ---- saved tiles: [header length][JSON header][binary blocks]
+export function signature(features) {
+  const s = JSON.stringify(features.map(f => [f.properties.id, f.properties.from_year, f.properties.to_year, f.properties.model, f.properties.model_rot, f.properties.model_scale, f.properties.model_dz, f.geometry.coordinates]));
+  let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0;
+  return h;
+}
+const SKIP = new Set(['props', 'instances', 'fallbackObject', 'chimneyPoints', 'smokeParticleRanges', 'lightPoints', 'lampLightGroup', 'visible']);
+export function packTiles(group, sig) {
+  const blocks = [], items = [], ids = new Map(), materials = []; let at = 0;
+  const put = a => { const b = { type: a.constructor.name, at, length: a.length }; blocks.push(a); at += Math.ceil(a.byteLength / 4) * 4; return b; };
+  const meshes = group.children.map(mesh => {
+    if (!materials.includes(mesh.material)) materials.push(mesh.material);
+    const attributes = Object.entries(mesh.geometry.attributes).map(([name, a]) => {
+      let { array, normalized } = a;
+      if (array instanceof Float32Array && name === 'normal') { array = Int16Array.from(array, v => Math.round(v * 32767)); normalized = true; }
+      if (array instanceof Float32Array && name === 'color') { array = Uint16Array.from(array, v => Math.round(Math.min(1, Math.max(0, v)) * 65535)); normalized = true; }
+      if (name === 'bYears') array = Int16Array.from(array, v => Math.max(-32768, Math.min(32767, v)));
+      return { name, size: a.itemSize, normalized, ...put(array) };
+    });
+    const ranges = mesh.userData.ranges.map(([start, end, item]) => {
+      if (!ids.has(item)) { ids.set(item, items.length); items.push(Object.fromEntries(Object.entries(item).filter(([k]) => !SKIP.has(k)).concat([['id', item.id]]))); }
+      return [start, end, ids.get(item)];
+    });
+    return { material: materials.indexOf(mesh.material), attributes, index: put(mesh.geometry.index.array), ranges };
+  });
+  const dummy = new THREE.Group(); for (const m of materials) dummy.add(new THREE.Mesh(new THREE.BufferGeometry(), m));
+  let head = new TextEncoder().encode(JSON.stringify({ sig, items, meshes, materials: dummy.toJSON() }));
+  const pad = new Uint8Array(Math.ceil(head.length / 4) * 4).fill(32); pad.set(head); head = pad;
+  return new Blob([new Uint32Array([head.length]), head, ...blocks.flatMap(a => [a, new Uint8Array((4 - a.byteLength % 4) % 4)])]);
+}
+export async function unpackTiles(buffer, sig, { year, items: makeItem, prepare, parent }) {
+  const n = new Uint32Array(buffer, 0, 1)[0], head = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, n)));
+  if (head.sig !== sig) return null;                         // buildings have changed since it was saved
+  const types = { Float32Array, Int16Array, Uint16Array, Uint32Array, Uint8Array, Int8Array };
+  const read = b => new types[b.type](buffer, 4 + n + b.at, b.length);
+  const loaded = await new THREE.ObjectLoader().parseAsync(head.materials);
+  const materials = loaded.children.map(m => { prepare(m.material); datePatch(m.material, year); return m.material; });
+  const items = head.items.map(makeItem), group = new THREE.Group(); parent.add(group);
+  for (const m of head.meshes) {
+    const g = new THREE.BufferGeometry();
+    for (const a of m.attributes) g.setAttribute(a.name, new THREE.BufferAttribute(read(a), a.size, a.normalized));
+    g.setIndex(new THREE.BufferAttribute(read(m.index), 1)); g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, materials[m.material]);
+    mesh.userData.ranges = m.ranges.map(([s, e, i]) => [s, e, items[i]]);
+    group.add(mesh);
+  }
+  return group;
+}

@@ -996,7 +996,7 @@ async function start() {
   const TREE_LOD_MID_ZOOM = TIER.treeMinZoom + 0.75;
   const TREE_LOD_NEAR_ZOOM = TIER.treeMinZoom + 1.75;
   const TREE_LOD_HYSTERESIS = 0.12;
-  let activeTreeLod = -1, borderLod = null;
+  let activeTreeLod = -1, borderLod = null, buildingTiles = null;
 
   // Recent camera movement. A repaint shortly after it stops restores the full detail.
   let lastMove = -1e9, settleTimer = 0;
@@ -1661,10 +1661,8 @@ async function start() {
   const DRACO_PATH = './vendor/three/examples/jsm/libs/draco/gltf/';
   const lastMatrix = new Float64Array(16);
   let haveMatrix = false;
-  // MapLibre's custom-layer matrix (and queryTerrainElevation) measure height RELATIVE to the terrain
-  // height at the map centre (map.transform.elevation), not above sea level. Everything here stores
-  // absolute heights, so each frame we subtract the centre elevation once.
-  let centreElev = 0;
+  // Since MapLibre 5 the custom-layer matrix works in heights above sea level, so no correction is needed.
+  const centreElev = 0;
 
   const mPerPx = zoom => 78271.517 * Math.cos(AREA_CENTRE[1] * Math.PI / 180) / 2 ** zoom;
 
@@ -2342,9 +2340,9 @@ async function start() {
       this.renderer.autoClear = false;
       this.renderer.info.autoReset = false;
     },
-    render(gl, matrix) {
+    render(gl, args) {
+      const matrix = args.defaultProjectionData.mainMatrix;
       lastMatrix.set(matrix); haveMatrix = true;
-      centreElev = map.transform.elevation || 0;
       const zoom = map.getZoom();
       treeGroup.visible = treesOn && zoom >= TIER.treeMinZoom;
       if (treeGroup.visible) updateTreeLod();
@@ -2387,9 +2385,9 @@ async function start() {
       const tsec = performance.now() / 1000;
       Uni.uTime.value = tsec;
       Uni.uLift.value = 0.08 + 0.3 * mPerPx(zoom);
-      if (boatGroup.visible && boats.length) updateBoats(tsec);
-      if (trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
-      if (farmLifeRoot.visible) updateFarmLife(tsec);
+      if (!cameraMoving() && boatGroup.visible && boats.length) updateBoats(tsec);
+      if (!cameraMoving() && trainGroup.visible && activeTrains.length) updateTrainTraffic(tsec);
+      if (!cameraMoving() && farmLifeRoot.visible) updateFarmLife(tsec);
       if (modelRoot.visible && animatedModels.length) updateAnimatedModels(tsec); else animatedModelsLastT = null;
       localToMerc.elements[14] = -centreElev * frame.s0;
       this.camera.projectionMatrix.copy(_proj).multiply(localToMerc);
@@ -4070,6 +4068,10 @@ async function start() {
     _rb.set(nx, ny, 1).applyMatrix4(_inv);
     raycaster.ray.origin.copy(_ra);
     raycaster.ray.direction.copy(_rb).sub(_ra).normalize();
+    for (const hit of bakedTiles ? raycaster.intersectObjects(bakedTiles.children) : []) {
+      const at = hit.faceIndex * 3, found = hit.object.userData.ranges.find(([start, end]) => at >= start && at < end);
+      if (found?.[2].visible) return found[2];
+    }
     const hits = raycaster.intersectObjects([...modelBatches, ...modelFallbackRoots], true);
     for (const hit of hits) {
       if (hit.object.isBatchedMesh) {
@@ -4709,15 +4711,48 @@ async function start() {
   // preloading bypasses the date filter so every historical model in the project area is loaded.
   // Models are prepared in two passes: first canonicalise materials and inspect all geometry,
   // then allocate exact-capacity global batches shared across the entire load wave.
+  let bakedTiles = null, restoring = null, savedTiles = false;
+  async function restoreTiles() {
+    const q = new URLSearchParams(location.search);
+    if (q.has('bake') || q.get('tiles') === 'off') return;
+    try {
+      const res = await fetch('data/buildings.tiles', { cache: 'no-cache' });
+      if (!res.ok) return;
+      const buffer = await res.arrayBuffer();
+      await ensureTerrainReady();
+      const byId = new Map(modelCandidates.map(f => [f.properties.id, f])), loader = await gltfLoaderPromise;
+      bakedTiles = await LOD.unpackTiles(buffer, LOD.signature(modelCandidates), {
+        year: Uni.uYear, parent: modelRoot,
+        prepare: m => { registerWindowMaterial(m); addSnowToMaterial(m); },
+        items: saved => {
+          const feature = byId.get(saved.id);
+          const item = { ...saved, props: feature.properties, instances: [], fallbackObject: null, chimneyPoints: [],
+            smokeParticleRanges: [], lightPoints: [], lampLightGroup: null, visible: false };
+          modelItems.push(item); modelIds.push(item.id); modelState.set(feature, 'ok'); modelOk++;
+          const chimneys = chimneyModelUrl(feature), lights = lightMarkerModelUrl(feature);
+          if (chimneys) loadChimneyMarkerPoints(chimneys, loader).then(points => {
+            item.chimneyPoints = points.map(p => p.clone().applyMatrix4(modelBaseMatrix(item))); scheduleSmokeRebuild();
+          });
+          if (lights) loadLightMarkerPoints(lights, loader).then(points => { if (points.length) createLampLights(item, points); });
+          return item;
+        } });
+      if (!bakedTiles) return console.warn('data/buildings.tiles is out of date; loading the models instead. Save it again with ?bake');
+      updateModelVisibility(); syncBuildingFootprints(); updateStatus();
+      console.info(`Restored ${modelItems.length} buildings from saved tiles`);
+    } catch (err) { console.warn('Could not use saved tiles:', err); }
+  }
+
   async function ensureModels() {
     if (!modelCandidates.length || (!preloading && map.getZoom() < TIER.modelMinZoom - 0.5)) return;
-    const y = year(), view = preloading ? DRAW_AREA : paddedView(), cen = map.getCenter();
+    const all = preloading;                   // read before waiting, as the flag changes meanwhile
+    await (restoring ||= restoreTiles());
+    const y = year(), view = all ? DRAW_AREA : paddedView(), cen = map.getCenter();
     const wanted = modelCandidates.filter(f => {
       if (modelState.has(f)) return false;
       const p = f.properties;
       const from = p.from_year == null ? MODERN_FROM : Number(p.from_year);
       const to = p.to_year == null ? 99999 : Number(p.to_year);
-      return (preloading || (from <= y && y <= to)) && inBounds(centroid(f.geometry), view);
+      return (all || (from <= y && y <= to)) && inBounds(centroid(f.geometry), view);
     });
     if (!wanted.length) return;
     const d2 = f => { const [x, yy] = centroid(f.geometry); return (x - cen.lng) ** 2 + (yy - cen.lat) ** 2; };
@@ -4796,6 +4831,12 @@ async function start() {
     const flush = () => {
       for (const batch of modelBatches) { batch.computeBoundingBox(); batch.computeBoundingSphere(); }
       updateModelVisibility(); syncBuildingFootprints(); updateStatus();
+      // ?tiles=off draws buildings the previous way, for comparison
+      if (new URLSearchParams(location.search).get('tiles') !== 'off') {
+        buildingTiles ||= LOD.createTiles({ parent: modelRoot, baseMatrix: modelBaseMatrix, year: Uni.uYear,
+          keep: m => !!windowMaterialKind(m), prepare: addSnowToMaterial });
+        window.__tiles = buildingTiles(modelItems);
+      }
     };
 
     for (let i = 0; i < wanted.length; i++) {
@@ -4868,6 +4909,15 @@ async function start() {
     }
     // Bounding volumes are calculated once after the whole batch wave has been inserted.
     flush();
+    // ?bake downloads the finished tiles; put the file in data/
+    if (new URLSearchParams(location.search).has('bake') && buildingTiles && !savedTiles && !modelsPending &&
+        modelCandidates.every(f => modelState.has(f))) {        // only once every building is in
+      savedTiles = true;
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(LOD.packTiles(buildingTiles.group, LOD.signature(modelCandidates)));
+      link.download = 'buildings.tiles';
+      link.click();
+    }
   }
 
   // ============================================================ date filtering
@@ -5170,7 +5220,8 @@ async function start() {
   });
   // A missing image can still be generated immediately, but the complete 4-state set is
   // also prepared in idle slices after the first map frame (rather than during timeline input).
-  map.on('styleimagemissing', e => {
+  map.setMissingStyleImageResolver(id => {
+    const e = { id };
     const m = /^tex:(grass|litter|needles):(spring|summer|autumn|winter)$/.exec(e.id);
     if (m && !map.hasImage(e.id)) map.addImage(e.id, drawPattern(m[1], m[2]), { pixelRatio: 1 });
     const r = /^road:(earth|mud|gravel|cobble|asphalt|ballast):(spring|summer|autumn|winter)$/.exec(e.id);
